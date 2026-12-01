@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth overflow-x-hidden">
+<head>
+    <link rel="icon" type="image/png" href="images/user_official_real_logo_transparent.png">
+    <link rel="apple-touch-icon" href="images/user_official_real_logo_transparent.png">
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instagram Automation Studio — Flying Cheetah</title>
+    <meta name="description" content="Manage Instagram Reel comment-to-DM automations, Story lead capture, drip sequences, and 7-day conversion analytics powered by Flying Cheetah and Meta Graph API.">
+    <link rel="canonical" href="https://flying-cheetah.vercel.app/instagram-studio">
+    <meta property="og:title" content="Instagram Automation Studio — Flying Cheetah">
+    <meta property="og:description" content="ManyChat-grade Instagram DM &amp; Reel Comment Automation Studio built for Indian D2C brands and creators.">
+    <meta property="og:url" content="https://flying-cheetah.vercel.app/instagram-studio">
+    <meta property="og:type" content="website">
+
+    <!-- Compiled Tailwind CSS (zero CDN) -->
+    <link rel="stylesheet" href="css/styles.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="css/fx.css">
+    <link rel="stylesheet" href="css/mobile-app.css">
+    <style>
+        [hidden] { display: none !important; }
+        html, body { max-width: 100vw; overflow-x: hidden; }
+        #studioSidebar[data-collapsed="true"] .sidebar-label { display: none !important; }
+        #studioSidebar[data-collapsed="true"] .sidebar-item-btn { justify-content: center; padding-left: 0.5rem; padding-right: 0.5rem; }
+        #studioSidebar[data-collapsed="true"] .ws-switcher-meta { display: none !important; }
+        @media (min-width: 1024px) {
+            #studioSidebar { width: 240px; flex-shrink: 0; }
+            #studioSidebar[data-collapsed="true"] { width: 68px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-pink-100 selection:text-pink-800 overflow-x-hidden">
+
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-xl focus:bg-pink-700 focus:text-white focus:font-bold">
+        Skip to studio workspace
+    </a>
+
+    <!-- STUDIO TOP HEADER -->
+    <header class="sticky top-0 z-40 bg-white border-b border-slate-200">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <!-- Primary Sidebar Collapse / Mobile Drawer Toggle (First button in DOM) -->
+                <button id="btnToggleSidebar" data-testid="sidebar-toggle" type="button" aria-label="Toggle sidebar" aria-expanded="true" aria-controls="studioSidebar" class="inline-flex items-center justify-center w-10 h-10 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-pink-700 transition cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange focus-visible:ring-offset-2">
+                    <i class="fa-solid fa-bars-staggered text-sm" aria-hidden="true"></i>
+                </button>
+
+                <a href="index.html" class="flex items-center gap-2.5 min-w-0 shrink-0">
+                    <img src="images/flying_cheetah_logo_one_tail.png" alt="Flying Cheetah Logo" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" width="1024" height="1024" decoding="async">
+                    <span class="font-bold text-sm sm:text-base tracking-tight text-slate-900 truncate">Flying Cheetah</span>
+                </a>
+
+                <span class="hidden md:inline-block text-slate-300" aria-hidden="true">/</span>
+                <a href="instagram-automation.html" class="hidden md:inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-pink-700 transition whitespace-nowrap">
+                    <i class="fa-brands fa-instagram text-pink-700" aria-hidden="true"></i>
+                    <span>Overview</span>
+                </a>
+                <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-[11px] font-bold whitespace-nowrap">
+                    IG Studio
+                </span>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <span id="headerChannelBadge" class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                    <span id="headerHandleText">@flyingcheetah.labs • Connected</span>
+                </span>
+
+                <div class="fc-auth-slot"></div>
+
+                <a href="demo.html" onclick="if(window.FC_LEADS){window.FC_LEADS.openAuditModal('Instagram Automation Studio');return false;}" class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs transition shadow-sm whitespace-nowrap">
+                    <span>Book Audit</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- MOBILE DRAWER BACKDROP -->
+    <div id="sidebarBackdrop" class="fixed inset-0 z-40 bg-slate-900/40 hidden lg:hidden" aria-hidden="true"></div>
+
+    <!-- WORKSPACE APP SHELL -->
+    <section aria-label="Studio Shell" class="max-w-[1600px] mx-auto flex min-h-[calc(100vh-4rem)] relative">
+
+        <!-- COLLAPSIBLE LEFT VERTICAL SIDEBAR -->
+        <aside id="studioSidebar" data-testid="studio-sidebar" data-collapsed="false" aria-label="Studio Workspace Sidebar" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:static lg:translate-x-0 bg-white border-r border-slate-200 flex flex-col justify-between py-4 px-3 select-none">
+            <div class="space-y-4">
+                <!-- Workspace Switcher -->
+                <div class="relative">
+                    <button id="btnWorkspaceSwitcher" data-testid="workspace-switcher" type="button" aria-label="Switch workspace Flying Cheetah Labs" aria-haspopup="menu" aria-expanded="false" class="w-full flex items-center justify-between gap-2.5 p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-pink-50/50 hover:border-pink-200 text-left transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange">
+                        <span class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-8 h-8 rounded-lg bg-pink-700 text-white font-bold text-xs flex items-center justify-center shrink-0">FC</span>
+                            <span class="ws-switcher-meta min-w-0 block">
+                                <span id="wsCurrentName" class="block text-xs font-bold text-slate-900 truncate">Flying Cheetah Labs</span>
+                                <span id="wsCurrentHandle" class="block text-[11px] font-mono text-pink-700 truncate">@flyingcheetah.labs</span>
+                            </span>
+                        </span>
+                        <span class="ws-switcher-meta flex items-center gap-1 shrink-0">
+                            <span id="wsCurrentTier" class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-800 text-[10px] font-bold">PRO</span>
+                            <i class="fa-solid fa-chevron-down text-[10px] text-slate-500" aria-hidden="true"></i>
+                        </span>
+                    </button>
+
+                    <!-- Workspace Switcher Popover -->
+                    <div id="workspacePopover" data-testid="workspace-popover" role="menu" aria-label="Workspaces" class="hidden absolute left-0 top-full mt-2 w-72 rounded-2xl bg-white border border-slate-200 shadow-xl p-3 z-50 space-y-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-2 py-1 border-b border-slate-100">
+                            Switch Workspace
+                        </div>
+                        <div id="workspacePopoverList" class="space-y-1.5">
+                            <!-- Populated dynamically -->
+                        </div>
+                        <div class="pt-2 border-t border-slate-100 px-2 flex items-center justify-between text-[11px] text-slate-600">
+                            <span>Channels: Instagram • WhatsApp</span>
+                            <span class="text-emerald-700 font-bold">Live</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primary Studio Navigation -->
+                <nav aria-label="Studio Modules" class="space-y-1">
+                    <button type="button" data-nav-view="home" class="sidebar-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-pink-50 text-pink-800 font-bold text-xs sm:text-sm transition cursor-pointer">
+                        <i class="fa-solid fa-house w-4 text-center text-pink-700 shrink-0" aria-hidden="true"></i>
+                        <span class="sidebar-label truncate">Home</span>
+                    </button>
+                    <button type="button" data-nav-view="automations" class="sidebar-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        <i class="fa-solid fa-bolt w-4 text-center text-slate-600 shrink-0" aria-hidden="true"></i>
+                        <span class="sidebar-label truncate">Automations</span>
+                    </button>
+                    <button type="button" data-nav-view="sequences" class="sidebar-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        <i class="fa-solid fa-timeline w-4 text-center text-slate-600 shrink-0" aria-hidden="true"></i>
+                        <span class="sidebar-label truncate">Sequences</span>
+                    </button>
+                    <button type="button" data-nav-view="analytics" class="sidebar-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        <i class="fa-solid fa-chart-line w-4 text-center text-slate-600 shrink-0" aria-hidden="true"></i>
+                        <span class="sidebar-label truncate">Analytics</span>
+                    </button>
+                    <button type="button" data-nav-view="settings" class="sidebar-item-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                        <i class="fa-solid fa-gear w-4 text-center text-slate-600 shrink-0" aria-hidden="true"></i>
+                        <span class="sidebar-label truncate">Settings</span>
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="pt-4 border-t border-slate-200 space-y-2.5">
+                <div class="sidebar-label p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-semibold text-slate-700">
+                        <span>Active Contacts</span>
+                        <span id="sidebarContactsBadge" class="font-mono font-bold text-pink-700">1,482 / ∞</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                        <div class="h-full bg-pink-700 rounded-full" style="width: 68%;"></div>
+                    </div>
+                    <div class="text-[10px] text-slate-600">Unlimited contacts on Flying Cheetah</div>
+                </div>
+
+                <a href="instagram-automation.html" class="sidebar-item-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-pink-700 hover:bg-pink-50/60 transition">
+                    <i class="fa-solid fa-arrow-up-right-from-square w-4 text-center shrink-0" aria-hidden="true"></i>
+                    <span class="sidebar-label truncate">Overview &amp; Sandbox</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE CONTENT (No font-display or font-black inside main) -->
+        <main id="main-content" class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 md:pb-12 space-y-8">
+
+            <!-- ========================================================== -->
+            <!-- VIEW 1: HOME DASHBOARD (#view-home)                        -->
+            <!-- Uses semantic section/article/ul/li (zero outer div traps) -->
+            <!-- ========================================================== -->
+            <section id="view-home" aria-labelledby="studioGreeting" class="space-y-8">
+
+                <!-- Greeting + Connected Channels & Contacts Summary -->
+                <section class="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+                    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <section class="space-y-1">
+                            <h1 id="studioGreeting" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                                Hello, Bhagat!
+                            </h1>
+                            <p class="text-xs sm:text-sm text-slate-600">
+                                Connected channel: <strong id="homeConnectedHandle" class="text-pink-700 font-semibold">@flyingcheetah.labs</strong> (Instagram Professional • n8n Engine <code class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">R0bBl2WdNu5o8kAS</code>)
+                            </p>
+                        </section>
+                        <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openCreateModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs sm:text-sm transition shadow-sm cursor-pointer">
+                            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                            <span>+ New Automation</span>
+                        </button>
+                    </header>
+
+                    <!-- Contacts & Live Telemetry Strip -->
+                    <section aria-label="Workspace Contacts and Automation Summary" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 pt-2 border-t border-slate-100">
+                        <article class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-xs font-semibold text-slate-600">Active Contacts</span>
+                            <span id="homeStatContacts" class="block mt-1 text-xl sm:text-2xl font-mono tabular-nums font-bold text-slate-900">1,482</span>
+                            <span id="homeStatNet7d" class="block mt-0.5 text-[11px] font-mono text-emerald-700 font-semibold">+214 in last 7d</span>
+                        </article>
+                        <article class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-xs font-semibold text-slate-600">Connected Channels</span>
+                            <span class="block mt-1 text-xl sm:text-2xl font-mono tabular-nums font-bold text-pink-700">2</span>
+                            <span class="block mt-0.5 text-[11px] text-slate-600">Instagram + WhatsApp</span>
+                        </article>
+                        <article class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-xs font-semibold text-slate-600">Live Automations</span>
+                            <span id="homeStatLiveCount" class="block mt-1 text-xl sm:text-2xl font-mono tabular-nums font-bold text-emerald-700">6</span>
+                            <span class="block mt-0.5 text-[11px] text-slate-600">Synced with Supabase</span>
+                        </article>
+                        <article class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-xs font-semibold text-slate-600">Total Automation Runs</span>
+                            <span id="homeStatTotalRuns" class="block mt-1 text-xl sm:text-2xl font-mono tabular-nums font-bold text-slate-900">539</span>
+                            <span id="homeStatAvgCtr" class="block mt-0.5 text-[11px] font-mono text-pink-700 font-semibold">40.82% avg CTR</span>
+                        </article>
+                    </section>
+                </section>
+
+                <!-- Start Here: 3 Quick Automation Templates -->
+                <section aria-labelledby="quickTemplatesHeading" class="space-y-3">
+                    <header class="flex items-center justify-between gap-2">
+                        <h2 id="quickTemplatesHeading" class="text-lg font-bold text-slate-900">Start here — Quick Automation Templates</h2>
+                        <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.switchView('automations')" class="text-xs font-bold text-pink-700 hover:underline cursor-pointer">
+                            Explore all Automations
+                        </button>
+                    </header>
+
+                    <section id="quickTemplatesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <article data-quick-tpl="tpl_auto_dm_comments" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openCreateFromTemplate('tpl_auto_dm_comments')" class="rounded-2xl bg-white border border-slate-200 hover:border-pink-300 p-5 shadow-sm hover:shadow-md transition cursor-pointer space-y-3">
+                            <header class="flex items-center justify-between">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-pink-700 bg-pink-50 border border-pink-200 px-2.5 py-0.5 rounded-full">
+                                    <i class="fa-solid fa-bolt" aria-hidden="true"></i> Quick Automation
+                                </span>
+                                <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-100 text-amber-800">POPULAR</span>
+                            </header>
+                            <h3 class="text-base font-bold text-slate-900">Auto-DM links from comments</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">Reply publicly to Reel or Post comments and instantly send product checkout links in DM.</p>
+                        </article>
+
+                        <article data-quick-tpl="tpl_story_leads" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openCreateFromTemplate('tpl_story_leads')" class="rounded-2xl bg-white border border-slate-200 hover:border-pink-300 p-5 shadow-sm hover:shadow-md transition cursor-pointer space-y-3">
+                            <header class="flex items-center justify-between">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-purple-700 bg-purple-50 border border-purple-200 px-2.5 py-0.5 rounded-full">
+                                    <i class="fa-solid fa-circle-play" aria-hidden="true"></i> Quick Automation
+                                </span>
+                            </header>
+                            <h3 class="text-base font-bold text-slate-900">Generate leads with stories</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">Capture high-intent leads &amp; issue instant ₹300 VIP codes whenever viewers reply to your Stories.</p>
+                        </article>
+
+                        <article data-quick-tpl="tpl_respond_all_dms" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openCreateFromTemplate('tpl_respond_all_dms')" class="rounded-2xl bg-white border border-slate-200 hover:border-pink-300 p-5 shadow-sm hover:shadow-md transition cursor-pointer space-y-3">
+                            <header class="flex items-center justify-between">
+                                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                                    <i class="fa-solid fa-comments" aria-hidden="true"></i> Quick Automation
+                                </span>
+                            </header>
+                            <h3 class="text-base font-bold text-slate-900">Respond to all your DMs</h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">Handle Hinglish &amp; English sizing, bargaining, and live courier tracking queries 24/7.</p>
+                        </article>
+                    </section>
+                </section>
+
+                <!-- Onboarding Checklist -->
+                <section aria-labelledby="onboardingHeading" class="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+                    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <section>
+                            <h2 id="onboardingHeading" class="text-lg font-bold text-slate-900">Your next best moves — First steps</h2>
+                            <p class="text-xs text-slate-600">Complete these core Instagram automations to maximize Reel-to-DM conversion.</p>
+                        </section>
+                        <span id="onboardingProgressText" class="text-xs font-mono font-bold text-pink-700 bg-pink-50 border border-pink-200 px-3 py-1 rounded-full self-start sm:self-auto">
+                            1 of 3 completed
+                        </span>
+                    </header>
+
+                    <ul id="onboardingList" class="divide-y divide-slate-100">
+                        <li class="py-3 flex items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-step-key="send_affiliate_links" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-pink-700 focus:ring-pink-600 cursor-pointer">
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-semibold text-slate-900">Send affiliate product links</span>
+                                    <span class="block text-xs text-slate-600">Auto-send shoppable product &amp; checkout links from Reel comments.</span>
+                                </span>
+                            </label>
+                            <a href="#automations" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openCreateFromTemplate('tpl_auto_dm_comments'); return false;" class="text-xs font-bold text-pink-700 hover:underline whitespace-nowrap">Launch →</a>
+                        </li>
+                        <li class="py-3 flex items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-step-key="grow_followers_comments" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-pink-700 focus:ring-pink-600 cursor-pointer">
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-semibold text-slate-900">Grow followers from comments</span>
+                                    <span class="block text-xs text-slate-600">Enable Follow-Before-Link gate to turn viral viewers into followers.</span>
+                                </span>
+                            </label>
+                            <a href="#automations" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openCreateFromTemplate('tpl_follow_gate'); return false;" class="text-xs font-bold text-pink-700 hover:underline whitespace-nowrap">Launch →</a>
+                        </li>
+                        <li class="py-3 flex items-center justify-between gap-3">
+                            <label class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                                <input type="checkbox" data-step-key="setup_default_reply" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-pink-700 focus:ring-pink-600 cursor-pointer">
+                                <span class="min-w-0">
+                                    <span class="block text-sm font-semibold text-slate-900">Set up default reply</span>
+                                    <span class="block text-xs text-slate-600">Ensure unmatched DMs receive a helpful human concierge fallback.</span>
+                                </span>
+                            </label>
+                            <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openBasicSubtab()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-pink-50 text-xs font-bold text-slate-800 cursor-pointer whitespace-nowrap">
+                                Configure Basic
+                            </button>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Your Last 7 Days: Analytics Carousel + SVG Trend Chart -->
+                <section aria-labelledby="analytics7dHeading" class="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+                    <header class="flex items-center justify-between gap-3">
+                        <section>
+                            <h2 id="analytics7dHeading" class="text-lg font-bold text-slate-900">Your last 7 days — Performance &amp; Attribution</h2>
+                            <p class="text-xs text-slate-600">Live conversion telemetry across Instagram Reels, Stories, and Direct DMs.</p>
+                        </section>
+                        <section class="flex items-center gap-2 shrink-0">
+                            <button type="button" id="btnCarouselPrev" aria-label="Carousel previous" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center cursor-pointer">
+                                ‹
+                            </button>
+                            <button type="button" id="btnCarouselNext" aria-label="Carousel next" class="w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center cursor-pointer">
+                                ›
+                            </button>
+                        </section>
+                    </header>
+
+                    <!-- Accessible SVG 7-Day Trend Chart (>= 60x40px) -->
+                    <figure class="p-4 rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+                        <svg id="homeAnalyticsSvg" role="img" aria-label="7-day Instagram automation runs and leads chart" width="640" height="120" viewBox="0 0 640 120" class="w-full h-28 block">
+                            <title>7-Day Instagram Automation Runs and Leads</title>
+                            <line x1="24" y1="100" x2="616" y2="100" stroke="#e2e8f0" stroke-width="1.5"></line>
+                            <line x1="24" y1="60" x2="616" y2="60" stroke="#f1f5f9" stroke-width="1"></line>
+                            <polyline id="svgRunsLine" fill="none" stroke="#be185d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="40,78 135,64 230,70 325,48 420,52 515,34 600,22"></polyline>
+                            <polyline id="svgLeadsLine" fill="none" stroke="#047857" stroke-width="2.5" stroke-dasharray="5,4" stroke-linecap="round" stroke-linejoin="round" points="40,92 135,85 230,88 325,74 420,76 515,66 600,56"></polyline>
+                        </svg>
+                        <figcaption class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                            <span class="inline-flex items-center gap-3">
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-pink-700 inline-block"></span> Automation Runs</span>
+                                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-700 inline-block"></span> Leads Collected</span>
+                            </span>
+                            <span class="font-mono">Rolling 7-Day Window</span>
+                        </figcaption>
+                    </figure>
+
+                    <!-- 4 Required 7-Day Metric Cards -->
+                    <section id="analyticsCardsTrack" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <article class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-pink-700">Engagement winners</span>
+                            <h3 id="kpiWinnerName" class="text-sm font-bold text-slate-900 truncate">Festive Silk Co-ord Reel — Hinglish Price &amp; Link Auto-DM</h3>
+                            <p id="kpiWinnerStats" class="text-xs font-mono tabular-nums text-slate-700">184 runs • 36.96% CTR</p>
+                        </article>
+
+                        <article class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-orange-700">Time saved</span>
+                            <div id="kpiTimeSaved" class="text-2xl font-mono tabular-nums font-bold text-slate-900">1,078 min</div>
+                            <p class="text-[11px] text-slate-600">Est. 2 min saved per automated DM</p>
+                        </article>
+
+                        <article class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Leads collected</span>
+                            <div id="kpiLeadsCollected" class="text-2xl font-mono tabular-nums font-bold text-emerald-700">169</div>
+                            <p class="text-[11px] text-slate-600">Verified IG handles &amp; DM opt-ins</p>
+                        </article>
+
+                        <article class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-purple-700">Top lead-collector</span>
+                            <h3 id="kpiTopLeadName" class="text-sm font-bold text-slate-900 truncate">Festive Silk Co-ord Reel — Hinglish Price &amp; Link Auto-DM</h3>
+                            <p id="kpiTopLeadStats" class="text-xs font-mono tabular-nums text-slate-700">52 leads • 36.96% CTR</p>
+                        </article>
+                    </section>
+                </section>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VIEW 2: AUTOMATION MANAGER (#view-automations)             -->
+            <!-- ========================================================== -->
+            <section id="view-automations" aria-labelledby="automationsHeading" hidden class="space-y-6">
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 id="automationsHeading" class="text-2xl font-extrabold text-slate-900">Automation Manager</h2>
+                        <p class="text-xs sm:text-sm text-slate-600">Create, filter, test, and toggle Instagram comment, Story, Basic, and Sequence flows.</p>
+                    </div>
+                    <button id="btnNewAutomation" data-testid="new-automation-btn" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs sm:text-sm transition shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                        <span>+ New Automation</span>
+                    </button>
+                </div>
+
+                <!-- Sub-Navigation Tabs: My Automations | Basic | Sequences -->
+                <div role="tablist" aria-label="Automation Categories" class="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+                    <button type="button" role="tab" id="tab-my_automation" aria-selected="true" aria-controls="automationsPanel" data-subtab="my_automation" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-pink-700 text-white shadow-sm cursor-pointer">
+                        My Automations
+                    </button>
+                    <button type="button" role="tab" id="tab-basic" aria-selected="false" aria-controls="automationsPanel" data-subtab="basic" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer">
+                        Basic
+                    </button>
+                    <button type="button" role="tab" id="tab-sequence" aria-selected="false" aria-controls="automationsPanel" data-subtab="sequence" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer">
+                        Sequences
+                    </button>
+                </div>
+
+                <!-- Contextual Banner for Basic Sub-Tab -->
+                <div id="basicContextBanner" hidden class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="text-xs font-bold text-pink-700">Default Reply</div>
+                        <p class="text-xs text-slate-600">Fallback human concierge response when an incoming DM matches no keyword (24h cooldown).</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="text-xs font-bold text-purple-700">Conversation Starters (Max 4)</div>
+                        <p class="text-xs text-slate-600">Tappable ice-breaker buttons shown to first-time visitors opening an empty Instagram DM thread.</p>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <div class="text-xs font-bold text-emerald-700">Main Menu (Persistent Header)</div>
+                        <p class="text-xs text-slate-600">Always-accessible hamburger menu inside Instagram DM threads linking to Store, GPS, &amp; Demo.</p>
+                    </div>
+                </div>
+
+                <!-- Contextual Banner for Sequences Sub-Tab -->
+                <div id="sequenceContextBanner" hidden class="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <div class="text-xs font-bold text-amber-900">Multi-Step Drip Sequences • Meta 24-Hour Messaging Window Guard</div>
+                        <p class="text-xs text-amber-800">Steps scheduled within 24 hours of a shopper's last comment/DM deliver via Instagram Graph API; steps &gt;24h automatically bridge to WhatsApp/Email.</p>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-white border border-amber-300 text-amber-900 text-[11px] font-mono font-bold self-start sm:self-auto">Drip Engine Ready</span>
+                </div>
+
+                <!-- Search, Filters, Folder Chips & List/Grid View Controls -->
+                <div id="automationsPanel" class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1">
+                            <div class="relative flex-1 min-w-0">
+                                <label for="studioSearchInput" class="sr-only">Search automations</label>
+                                <input id="studioSearchInput" data-testid="automation-search" type="search" role="searchbox" placeholder="Search all Automations or keywords..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm text-slate-900 focus:bg-white focus:ring-2 focus:ring-pink-600 outline-none">
+                                <i class="fa-solid fa-magnifying-glass text-xs text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+                            </div>
+
+                            <div>
+                                <label for="studioTriggerFilter" class="sr-only">Trigger filter</label>
+                                <select id="studioTriggerFilter" data-testid="trigger-filter" aria-label="Trigger filter" class="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-pink-600">
+                                    <option value="">All Triggers</option>
+                                    <option value="reel_comment">Reel Comment</option>
+                                    <option value="post_comment">Post Comment</option>
+                                    <option value="story_reply">Story Reply</option>
+                                    <option value="story_mention">Story Mention</option>
+                                    <option value="dm_keyword">DM Keyword</option>
+                                    <option value="follow_gate">Follow Gate</option>
+                                    <option value="default_reply">Default Reply</option>
+                                    <option value="conversation_starter">Conversation Starter</option>
+                                    <option value="sequence">Drip Sequence</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="studioStatusFilter" class="sr-only">Status filter</label>
+                                <select id="studioStatusFilter" data-testid="status-filter" aria-label="Status filter" class="w-full sm:w-auto px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-pink-600">
+                                    <option value="">All Statuses</option>
+                                    <option value="LIVE">LIVE</option>
+                                    <option value="STOPPED">STOPPED</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- View Mode Toggle -->
+                        <div class="flex items-center gap-1.5 self-end lg:self-auto">
+                            <button type="button" id="btnViewList" aria-label="List view" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold cursor-pointer">
+                                List
+                            </button>
+                            <button type="button" id="btnViewGrid" aria-label="Grid view" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                                Grid
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Folder Filter Chips -->
+                    <div data-testid="folder-list" class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                        <button type="button" data-folder-chip="All" class="px-3 py-1.5 rounded-full bg-pink-700 text-white text-xs font-bold cursor-pointer">All</button>
+                        <button type="button" data-folder-chip="Reels & Comments" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-pink-50 text-slate-700 text-xs font-semibold cursor-pointer">Reels &amp; Comments</button>
+                        <button type="button" data-folder-chip="Stories" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-pink-50 text-slate-700 text-xs font-semibold cursor-pointer">Stories</button>
+                        <button type="button" data-folder-chip="DM Funnels" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-pink-50 text-slate-700 text-xs font-semibold cursor-pointer">DM Funnels</button>
+                        <button type="button" data-folder-chip="Trash" class="px-3 py-1.5 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-700 text-xs font-semibold cursor-pointer">Trash</button>
+                    </div>
+
+                    <!-- Automations Table View -->
+                    <div id="automationsTableWrap" class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[680px]">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                                    <th class="py-3 pr-3">Status</th>
+                                    <th class="py-3 px-3">Automation Name</th>
+                                    <th class="py-3 px-3">Trigger</th>
+                                    <th class="py-3 px-3 text-right">Runs</th>
+                                    <th class="py-3 px-3 text-right">CTR</th>
+                                    <th class="py-3 px-3">Modified</th>
+                                    <th class="py-3 pl-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="automationsTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Automations Grid View -->
+                    <div id="automationsGridWrap" hidden class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Clean Empty State -->
+                    <div id="automationsEmptyState" hidden class="py-12 text-center space-y-3">
+                        <div class="text-sm font-bold text-slate-800">No automations match your current search or filter.</div>
+                        <p class="text-xs text-slate-600">Try clearing your search query or create a new Instagram flow.</p>
+                        <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.resetFilters()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-pink-700 cursor-pointer">
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VIEW 3: ANALYTICS (#view-analytics)                        -->
+            <!-- ========================================================== -->
+            <section id="view-analytics" aria-labelledby="analyticsViewHeading" hidden class="space-y-6">
+                <div>
+                    <h2 id="analyticsViewHeading" class="text-2xl font-extrabold text-slate-900">7-Day Conversion Analytics &amp; Run Logs</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">Real-time attribution across Comment-to-DM funnels, Story mentions, and n8n workflow <code class="font-mono">R0bBl2WdNu5o8kAS</code>.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
+                        <div class="text-xs font-bold uppercase text-pink-700">Engagement winners</div>
+                        <div id="anWinnerTitle" class="text-sm font-bold text-slate-900 truncate">Festive Silk Co-ord Reel</div>
+                        <div id="anWinnerSub" class="text-xs font-mono text-slate-600">184 Runs</div>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
+                        <div class="text-xs font-bold uppercase text-emerald-700">Leads collected</div>
+                        <div id="anLeadsCount" class="text-2xl font-mono tabular-nums font-bold text-emerald-700">169</div>
+                        <div class="text-xs text-slate-600">Captured in Supabase</div>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
+                        <div class="text-xs font-bold uppercase text-purple-700">Average CTR</div>
+                        <div id="anAvgCtr" class="text-2xl font-mono tabular-nums font-bold text-slate-900">40.82%</div>
+                        <div class="text-xs text-slate-600">Tracked DM button clicks</div>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-1">
+                        <div class="text-xs font-bold uppercase text-orange-700">Time saved</div>
+                        <div id="anTimeSaved" class="text-2xl font-mono tabular-nums font-bold text-slate-900">1,078 min</div>
+                        <div class="text-xs text-slate-600">2 min per automated thread</div>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+                    <h3 class="text-base font-bold text-slate-900">Recent Execution Telemetry (<code class="font-mono text-xs text-pink-700">R0bBl2WdNu5o8kAS</code>)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[560px] text-xs">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500 uppercase">
+                                    <th class="py-2.5 pr-3">Shopper</th>
+                                    <th class="py-2.5 px-3">Channel</th>
+                                    <th class="py-2.5 px-3">Engine Status</th>
+                                    <th class="py-2.5 px-3">Latency</th>
+                                    <th class="py-2.5 pl-3">Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentRunsBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- VIEW 4: SETTINGS (#view-settings)                          -->
+            <!-- ========================================================== -->
+            <section id="view-settings" aria-labelledby="settingsViewHeading" hidden class="space-y-6">
+                <div>
+                    <h2 id="settingsViewHeading" class="text-2xl font-extrabold text-slate-900">Workspace, Channel &amp; Webhook Settings</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">Configure Meta Instagram Graph API credentials, webhook endpoints, and n8n workflow bridge.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold text-slate-900">Connected Instagram Channel</h3>
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">Active</span>
+                        </div>
+                        <div class="space-y-2 text-xs text-slate-700">
+                            <div class="flex justify-between py-2 border-b border-slate-100"><span>Workspace:</span> <strong id="settingsWsName">Flying Cheetah Labs</strong></div>
+                            <div class="flex justify-between py-2 border-b border-slate-100"><span>Instagram Handle:</span> <strong id="settingsWsHandle" class="font-mono text-pink-700">@flyingcheetah.labs</strong></div>
+                            <div class="flex justify-between py-2 border-b border-slate-100"><span>Private Reply Pacing Guard:</span> <strong class="font-mono">750 replies / hr</strong></div>
+                            <div class="flex justify-between py-2"><span>Supabase Project:</span> <strong class="font-mono">txqtkpxdyoatzdgkcsry</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold text-slate-900">Cloud Webhook &amp; n8n Engine Bridge</h3>
+                            <span class="px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-mono font-bold">R0bBl2WdNu5o8kAS</span>
+                        </div>
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label for="settingsWebhookUrl" class="block font-bold text-slate-700 mb-1">Production Studio Trigger Endpoint</label>
+                                <input id="settingsWebhookUrl" type="text" readonly value="https://flying-cheetah.vercel.app/api/ig-studio?action=trigger" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800">
+                            </div>
+                            <div>
+                                <label for="settingsN8nUrl" class="block font-bold text-slate-700 mb-1">n8n Workflow Webhook Path</label>
+                                <input id="settingsN8nUrl" type="text" readonly value="POST /webhook/ig-human-automation (24-Node Engine)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 1: CREATE / EDIT AUTOMATION (#automationModal)               -->
+    <!-- ================================================================== -->
+    <div id="automationModalBackdrop" hidden class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div id="automationModal" data-testid="automation-modal" role="dialog" aria-modal="true" aria-labelledby="automationModalTitle" class="w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                <h2 id="automationModalTitle" class="text-lg font-extrabold text-slate-900">Create Instagram Automation</h2>
+                <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.closeCreateModal()" aria-label="Close modal" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center cursor-pointer">
+                    ×
+                </button>
+            </div>
+
+            <form id="automationForm" class="p-6 space-y-4 overflow-y-auto text-xs sm:text-sm">
+                <input type="hidden" id="formEditId" value="">
+
+                <!-- Quick Start Bar + Start From Scratch -->
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-xs font-semibold text-slate-700">Quick fill from template or build custom:</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" id="btnStartScratch" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.fillScratchDefaults()" class="px-3 py-1.5 rounded-lg bg-white hover:bg-pink-50 border border-slate-300 text-xs font-bold text-slate-800 cursor-pointer">
+                            Start From Scratch
+                        </button>
+                        <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.applyTemplateToForm('tpl_auto_dm_comments')" class="px-2.5 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 border border-pink-200 text-xs font-semibold text-pink-800 cursor-pointer">
+                            Comment Auto-DM
+                        </button>
+                        <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.applyTemplateToForm('tpl_story_leads')" class="px-2.5 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 border border-purple-200 text-xs font-semibold text-purple-800 cursor-pointer">
+                            Story Leads
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="formAutoName" class="block font-bold text-slate-800 mb-1">Automation Name</label>
+                    <input id="formAutoName" type="text" required maxlength="200" placeholder="e.g., Summer Reel Comment Funnel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 focus:ring-2 focus:ring-pink-600 outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label for="formTriggerType" class="block font-bold text-slate-800 mb-1">Trigger Type</label>
+                        <select id="formTriggerType" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:ring-2 focus:ring-pink-600 outline-none">
+                            <option value="reel_comment">reel_comment (Reel Comment)</option>
+                            <option value="post_comment">post_comment (Post Comment)</option>
+                            <option value="story_reply">story_reply (Story Reply)</option>
+                            <option value="story_mention">story_mention (Story @Mention)</option>
+                            <option value="dm_keyword">dm_keyword (DM Keyword)</option>
+                            <option value="follow_gate">follow_gate (Follow Gate)</option>
+                            <option value="default_reply">default_reply (Basic Default)</option>
+                            <option value="conversation_starter">conversation_starter (Starters)</option>
+                            <option value="sequence">sequence (Drip Sequence)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="formFolder" class="block font-bold text-slate-800 mb-1">Folder</label>
+                        <select id="formFolder" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:ring-2 focus:ring-pink-600 outline-none">
+                            <option value="Reels & Comments">Reels &amp; Comments</option>
+                            <option value="Stories">Stories</option>
+                            <option value="DM Funnels">DM Funnels</option>
+                            <option value="Basic">Basic</option>
+                            <option value="Sequences">Sequences</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="formStatus" class="block font-bold text-slate-800 mb-1">Initial Status</label>
+                        <select id="formStatus" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 focus:ring-2 focus:ring-pink-600 outline-none">
+                            <option value="LIVE">LIVE</option>
+                            <option value="STOPPED">STOPPED</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="formKeywords" class="block font-bold text-slate-800 mb-1">Trigger Keywords (comma-separated)</label>
+                    <input id="formKeywords" type="text" placeholder="LINK,PRICE,DEMO" value="LINK,PRICE" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-mono text-slate-900 focus:ring-2 focus:ring-pink-600 outline-none">
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="formDmText" class="font-bold text-slate-800">DM Message Body</label>
+                        <span id="formDmCharCount" class="text-[11px] font-mono text-slate-500">0 / 640 chars</span>
+                    </div>
+                    <textarea id="formDmText" rows="3" maxlength="1000" placeholder="Hey! Here is your exclusive link &amp; 15% code..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-slate-900 focus:ring-2 focus:ring-pink-600 outline-none">Hey! Thanks for reaching out — here is your direct product link &amp; 15% code!</textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="formBtnLabel" class="block font-bold text-slate-800 mb-1">Button Label (max 20 chars)</label>
+                        <input id="formBtnLabel" type="text" maxlength="20" value="Claim 15% Link" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 outline-none">
+                    </div>
+                    <div>
+                        <label for="formBtnUrl" class="block font-bold text-slate-800 mb-1">Button Destination URL</label>
+                        <input id="formBtnUrl" type="url" value="https://flying-cheetah.vercel.app/store.html" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-900 outline-none">
+                    </div>
+                </div>
+
+                <div id="formErrorBox" hidden class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold"></div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.closeCreateModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer">
+                        Cancel
+                    </button>
+                    <button id="btnSaveAutomation" type="submit" class="px-5 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white text-xs font-bold shadow-sm cursor-pointer">
+                        Save Automation
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- MODAL 2: LIVE TRIGGER & n8n TEST DRAWER (#triggerTestModal)        -->
+    <!-- ================================================================== -->
+    <div id="triggerModalBackdrop" hidden class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div id="triggerTestModal" role="dialog" aria-modal="true" aria-labelledby="triggerModalTitle" class="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h2 id="triggerModalTitle" class="text-base font-extrabold text-slate-900">Test Live Instagram Trigger</h2>
+                <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.closeTriggerModal()" aria-label="Close test modal" class="w-8 h-8 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 flex items-center justify-center cursor-pointer">×</button>
+            </div>
+            <div class="p-6 space-y-4 text-xs">
+                <input type="hidden" id="testAutoId" value="">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="testUsername" class="block font-bold text-slate-700 mb-1">Shopper @Handle</label>
+                        <input id="testUsername" type="text" value="@riya.kapoor" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono text-slate-900">
+                    </div>
+                    <div>
+                        <label for="testFollower" class="block font-bold text-slate-700 mb-1">Follower State</label>
+                        <select id="testFollower" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+                            <option value="true">Following</option>
+                            <option value="false">Not Following (Follow Gate)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label for="testInputText" class="block font-bold text-slate-700 mb-1">Sample Comment or DM</label>
+                    <input id="testInputText" type="text" value="Ye Silk Co-ord set kitne ka hai? Link bhejo!" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-900">
+                </div>
+                <button type="button" id="btnExecuteTestTrigger" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.executeTestTrigger()" class="w-full py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold cursor-pointer">
+                    Run Live Trigger (n8n + Supabase)
+                </button>
+                <div id="testTriggerOutput" hidden class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shared Flying Cheetah Runtime Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/leads.js"></script>
+    <script src="js/fc-widgets.js"></script>
+    <script src="js/instagram-studio.js"></script>
+</body>
+</html>

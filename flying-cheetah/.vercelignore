@@ -8,6 +8,8 @@
 *.pptx
 *.ppt
 *.docx
+*.docx#
+.~lock*
 *.doc
 *.pdf
 *.csv

@@ -66,7 +66,8 @@
     <!-- TOP PROMO BANNER -->
     <div class="bg-gradient-to-r from-orange-50 via-pink-50/70 to-purple-50 border-b border-pink-200/70 text-bikDark py-2 px-4 text-center text-xs font-medium">
         <span><i class="fa-brands fa-instagram text-pink-700 mr-1.5" aria-hidden="true"></i>Turn Instagram Reel comments &amp; Story mentions into instant DM &amp; WhatsApp sales with zero human delay.</span>
-        <a href="demo.html" class="underline ml-2 text-pink-700 font-bold hover:text-pink-800 transition whitespace-nowrap">Book Live Demo ↗</a>
+        <a href="instagram-studio.html" class="underline ml-2 text-pink-700 font-bold hover:text-pink-800 transition whitespace-nowrap">Open IG Studio ↗</a>
+        <a href="demo.html" class="underline ml-2 text-slate-700 font-bold hover:text-pink-800 transition whitespace-nowrap">Book Live Demo ↗</a>
     </div>
 
     <!-- MAIN NAVBAR WITH ACTIVE MEGA-MENU -->
@@ -157,6 +158,7 @@
                                 <ul class="space-y-2.5 text-slate-700 font-medium">
                                     <li><a href="store-automation.html" class="hover:text-orange-700 transition block">Store automation</a></li>
                                     <li><a href="instagram-automation.html" class="text-pink-700 font-bold hover:underline flex items-center gap-1"><span>Instagram automation</span> <i class="fa-solid fa-arrow-right text-[9px]" aria-hidden="true"></i></a></li>
+                                    <li><a href="instagram-studio.html" class="hover:text-pink-700 transition flex items-center justify-between"><span>Instagram Automation Studio</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-100 text-pink-700">STUDIO</span></a></li>
                                     <li><a href="whatsapp-automation.html" class="hover:text-emerald-700 transition block">WhatsApp automation</a></li>
                                     <li><a href="ctwa-automation.html" class="hover:text-blue-700 transition block">Click to WhatsApp ads</a></li>
                                     <li><a href="ai-voice-agents.html" class="hover:text-purple-700 transition block">AI Voice Agents</a></li>
@@ -224,11 +226,15 @@
                             Engage instantly with every Reel comment, Story mention, Live reaction, and DM keyword from followers and ad prospects. Turn 18%–22% of organic and boosted interactions into qualified buyers using automated Shopify catalog carousels, dynamic size-selection quick replies, 1-tap UPI checkout links, and seamless WhatsApp order tracking.
                         </p>
 
-                        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
-                            <a href="demo.html" onclick="if(window.FC_LEADS){window.FC_LEADS.openAuditModal('Instagram DM Automation');return false;}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-sm transition shadow-lg shadow-pink-500/25">
-                                <span>Book Free Live Demo</span> <span class="text-base leading-none" aria-hidden="true">➔</span>
+                        <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
+                            <a href="instagram-studio.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-sm transition shadow-lg shadow-pink-500/25">
+                                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                                <span>Open IG Automation Studio</span> <span class="text-base leading-none" aria-hidden="true">➔</span>
                             </a>
-                            <a href="https://wa.me/919920386421?text=Hi%20Flying%20Cheetah,%20I%20want%20to%20learn%20more%20about%20Instagram%20Automation." target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl border border-slate-300 hover:border-igPink text-slate-800 font-bold text-sm bg-white hover:bg-pink-50/50 transition">
+                            <a href="demo.html" onclick="if(window.FC_LEADS){window.FC_LEADS.openAuditModal('Instagram DM Automation');return false;}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border border-pink-300 bg-pink-50 hover:bg-pink-100 text-pink-800 font-bold text-sm transition">
+                                <span>Book Free Live Demo</span>
+                            </a>
+                            <a href="https://wa.me/919920386421?text=Hi%20Flying%20Cheetah,%20I%20want%20to%20learn%20more%20about%20Instagram%20Automation." target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border border-slate-300 hover:border-igPink text-slate-800 font-bold text-sm bg-white hover:bg-pink-50/50 transition">
                                 <i class="fa-brands fa-whatsapp text-emerald-700 text-base" aria-hidden="true"></i> <span>Chat on WhatsApp</span>
                             </a>
                         </div>
@@ -378,6 +384,10 @@
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
+                        <a href="instagram-studio.html" class="px-4 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-xs font-bold text-white flex items-center gap-2 transition shadow-sm">
+                            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                            <span>Open IG Automation Studio ↗</span>
+                        </a>
                         <button type="button" onclick="window.FC_LEADS && window.FC_LEADS.openAuditModal('Instagram DM Automation')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-pink-50 border border-pink-200 text-xs font-bold text-pink-700 flex items-center gap-2 transition shadow-sm cursor-pointer">
                             <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
                             <span>Deploy Custom Instagram Workflow ↗</span>
@@ -1459,15 +1469,24 @@
             }
         }
 
+        function escapeIgHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function appendShopperBubble(username, text, channelLabel) {
             const box = document.getElementById('igDmThreadContainer');
             if (!box) return null;
             const div = document.createElement('div');
             div.className = 'flex flex-col items-end space-y-1';
             div.innerHTML = `
-                <span class="text-[10px] text-slate-400 font-mono">${username} • ${channelLabel}</span>
+                <span class="text-[10px] text-slate-400 font-mono">${escapeIgHtml(username)} • ${escapeIgHtml(channelLabel)}</span>
                 <div class="max-w-[82%] px-4 py-2.5 rounded-2xl text-white text-xs leading-relaxed shadow-md" style="background: linear-gradient(90deg, #db2777, #9333ea);">
-                    ${text.replace(/</g, '&lt;')}
+                    ${escapeIgHtml(text)}
                 </div>
                 <span class="text-[10px] text-slate-400 font-mono ig-seen-receipt">Delivered</span>
             `;
@@ -1503,26 +1522,30 @@
             let cardHtml = '';
             if (card && card.title) {
                 const btns = (card.buttons || []).map(function(b) {
-                    return `<a href="${b.url || '#'}" target="_blank" rel="noopener noreferrer" class="block w-full text-center px-3 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-[11px] transition">${b.label}</a>`;
+                    const rawUrl = String((b && b.url) || '#');
+                    const safeUrl = /^(https?:\/\/|\/|[a-z0-9_.-]+\.html)/i.test(rawUrl) ? escapeIgHtml(rawUrl) : '#';
+                    return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center px-3 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-[11px] transition">${escapeIgHtml(b.label || 'Open')}</a>`;
                 }).join('');
                 cardHtml = `
                     <div class="mt-2.5 p-3.5 rounded-2xl bg-white border border-pink-200 space-y-2 shadow-sm">
                         <div class="flex items-center justify-between">
-                            <span class="px-2 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-pink-700 text-[9px] font-black uppercase">${card.badge || 'INSTAGRAM DM CARD'}</span>
+                            <span class="px-2 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-pink-700 text-[9px] font-black uppercase">${escapeIgHtml(card.badge || 'INSTAGRAM DM CARD')}</span>
                             <span class="text-[10px] text-emerald-700 font-mono font-bold">Meta Graph API</span>
                         </div>
-                        <div class="font-bold text-xs text-bikDark">${card.title}</div>
-                        <div class="text-[11px] text-slate-600">${card.subtitle || ''}</div>
+                        <div class="font-bold text-xs text-bikDark">${escapeIgHtml(card.title)}</div>
+                        <div class="text-[11px] text-slate-600">${escapeIgHtml(card.subtitle || '')}</div>
                         <div class="space-y-1.5 pt-1">${btns}</div>
                     </div>
                 `;
             }
 
+            const formattedText = escapeIgHtml(text || '').replace(/\*([^*]+)\*/g, '<strong>$1</strong>');
+
             div.innerHTML = `
                 <img src="images/flying_cheetah_logo_one_tail.png" alt="Flying Cheetah Concierge" class="w-6 h-6 rounded-full object-cover border border-pink-300 shrink-0 mt-1" width="1024" height="1024" decoding="async" loading="lazy">
                 <div class="max-w-[85%]">
                     <div class="px-4 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-800 text-xs leading-relaxed shadow-sm">
-                        ${text.replace(/\*([^*]+)\*/g, '<strong>$1</strong>')}
+                        ${formattedText}
                     </div>
                     ${cardHtml}
                 </div>
@@ -1674,12 +1697,43 @@
             };
 
             let data = buildLocalHumanFallback(payload);
+            let badgeLabel = '● ENGINE EXECUTED (200 OK)';
+
+            if (window.location.protocol !== 'file:') {
+                try {
+                    const ctrl = new AbortController();
+                    const timer = setTimeout(function() { ctrl.abort(); }, 8000);
+                    const apiRes = await fetch('/api/ig-studio?action=trigger', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(Object.assign({}, payload, { source: 'landing_sandbox' })),
+                        signal: ctrl.signal
+                    });
+                    clearTimeout(timer);
+                    if (apiRes.ok) {
+                        const apiJson = await apiRes.json();
+                        if (apiJson && apiJson.response && apiJson.response.instagram_response) {
+                            data = apiJson.response;
+                            if (apiJson.run && apiJson.run.id) {
+                                data.automation_telemetry = Object.assign({}, data.automation_telemetry || {}, {
+                                    supabase_lead_uuid: apiJson.run.id
+                                });
+                            }
+                            badgeLabel = apiJson.n8n_execution_status === 'live'
+                                ? '● n8n LIVE EXECUTED (200 OK)'
+                                : '● STUDIO API EXECUTED (200 OK)';
+                        }
+                    }
+                } catch (_) {
+                    badgeLabel = '● FALLBACK EXECUTED (200 OK)';
+                }
+            }
 
             const ig = data.instagram_response;
             const tel = data.automation_telemetry || {};
 
             // Update Telemetry Panel
-            document.getElementById('igTelStatusBadge').textContent = '● ENGINE EXECUTED (200 OK)';
+            document.getElementById('igTelStatusBadge').textContent = badgeLabel;
             document.getElementById('igTelIntent').textContent = data.detected_intent || 'catalog_price_link';
             document.getElementById('igTelTone').textContent = data.detected_language || 'Hinglish';
             document.getElementById('igTelSupabase').textContent = 'UUID: ' + String(tel.supabase_lead_uuid || 'synced').slice(0, 14) + '...';
