@@ -41,6 +41,10 @@ services:
         value: https
       - key: N8N_LISTEN_ADDRESS
         value: 0.0.0.0
+      - key: PORT
+        value: "10000"
+      - key: N8N_PORT
+        value: "10000"
       - key: N8N_PROXY_HOPS
         value: "1"
       - key: N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS
@@ -49,6 +53,18 @@ services:
         value: "false"
       - key: N8N_PERSONALIZATION_ENABLED
         value: "false"
+      - key: N8N_VERSION_NOTIFICATIONS_ENABLED
+        value: "false"
+      - key: N8N_TEMPLATES_ENABLED
+        value: "false"
+      - key: N8N_HIRING_BANNER_ENABLED
+        value: "false"
+      - key: N8N_PUBLIC_API_SWAGGERUI_DISABLED
+        value: "true"
+      - key: N8N_RUNNERS_ENABLED
+        value: "false"
+      - key: N8N_LOG_LEVEL
+        value: info
       - key: EXECUTIONS_MODE
         value: regular
       - key: EXECUTIONS_DATA_PRUNE
@@ -64,7 +80,7 @@ services:
       - key: EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS
         value: "false"
       - key: NODE_OPTIONS
-        value: --max-old-space-size=384
+        value: --max-old-space-size=440
       - key: GENERIC_TIMEZONE
         value: Asia/Kolkata
       - key: TZ

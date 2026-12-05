@@ -4,15 +4,16 @@ USER root
 
 COPY --chmod=755 entrypoint.sh /usr/local/bin/n8n-cloud-entrypoint.sh
 
-RUN mkdir -p /home/node/.n8n /opt/custom-certificates \
-    && chown -R 1000:1000 /home/node/.n8n /opt/custom-certificates
+RUN mkdir -p /home/node/.n8n \
+    && rm -rf /opt/custom-certificates \
+    && chown -R 1000:1000 /home/node/.n8n
 
 USER 1000
 
 ENV N8N_LISTEN_ADDRESS=0.0.0.0 \
-    NODE_OPTIONS="--max-old-space-size=384"
+    NODE_OPTIONS="--max-old-space-size=440"
 
-EXPOSE 5678 7860
+EXPOSE 5678 7860 10000
 
 ENTRYPOINT ["tini", "--", "/usr/local/bin/n8n-cloud-entrypoint.sh"]
 
