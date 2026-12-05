@@ -1,0 +1,136 @@
+{
+  "name": "Flying Cheetah - User Login 5-Min Delayed WhatsApp Follow-up Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "user-login-whatsapp",
+        "responseMode": "onReceived",
+        "responseData": "allEntries",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "login-webhook-01",
+      "name": "User Login Inbound Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "user-login-delayed-whatsapp-v1"
+    },
+    {
+      "parameters": {},
+      "id": "login-manual-00",
+      "name": "Manual Test Trigger (in n8n)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 5,
+        "unit": "minutes"
+      },
+      "id": "wait-node-02",
+      "name": "Wait 5 Minutes Delay",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        340,
+        100
+      ],
+      "webhookId": "user-login-wait-5min-v1"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst rawInput = $input.first()?.json || {};\nconst body = rawInput.body || rawInput;\n\nconst clientName = body.name || body.full_name || body.client_name || 'Founder';\nconst businessName = body.business_name || body.store_name || body.brand || 'your enterprise';\nconst rawPhone = String(body.phone || body.whatsapp || '+910000000000');\nconst cleanDigits = rawPhone.replace(/[^0-9]/g, '');\nconst formattedPhone = cleanDigits.startsWith('91') && cleanDigits.length === 12 \n    ? `+${cleanDigits}` \n    : (cleanDigits.length === 10 ? `+91${cleanDigits}` : rawPhone);\nconst waTargetPhone = formattedPhone.replace(/[^0-9]/g, '');\nconst email = body.email || 'founder@example.com';\n\nconst followUpMsg = `*🐆 FLYING CHEETAH LABS • FOUNDER CHECK-IN*\n\nNamaste *${clientName}* (${businessName}) 🙏,\n\nHumne notice kiya ki aapne 5 minute pehle *Flying Cheetah* portal par sign-in kiya tha. \n\nHope you're exploring the dashboard smoothly! \n\nAapke store ke liye hamare 3 key autonomous engines ready hain:\n🛵 *1. Hyperlocal Fleet Protocol:* Sub-5.8 min Borzo & Porter delivery (Zero aggregator commission)\n📞 *2. Autonomous COD Voice Agent:* 90s instant order confirmation (Cuts 40% RTO fraud)\n🛒 *3. WhatsApp Commerce:* In-chat product carousels & 1-tap UPI recovery\n\nKuch specific explore karna chahte hain, ya quick 5-min live walk-through chahiye? \n👉 *Reply 'DEMO' ya 'HELP' yahan chat par karein!*\n\n_Bhagat & Yash • Flying Cheetah Engineering Desk_`;\n\nconst encodedMsg = encodeURIComponent(followUpMsg);\nconst waDirectLink = `https://wa.me/${waTargetPhone}?text=${encodedMsg}`;\n\nreturn [{\n  json: {\n    status: 'follow_up_ready',\n    name: clientName,\n    business_name: businessName,\n    phone: formattedPhone,\n    wa_target_phone: waTargetPhone,\n    email: email,\n    message: followUpMsg,\n    wa_direct_link: waDirectLink,\n    login_time: body.login_time || new Date(Date.now() - 5 * 60 * 1000).toISOString(),\n    dispatched_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "format-node-03",
+      "name": "Intelligent Chatbot Message Formatter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\n\nconst SUPABASE_URL = \"https://bxxefcffaohbwpcdnvox.supabase.co\";\nconst SUPABASE_KEY = \"YOUR_SUPABASE_ANON_KEY\";\nconst META_PHONE_ID = \"YOUR_META_PHONE_NUMBER_ID\";\nconst META_TOKEN = \"YOUR_META_WHATSAPP_TOKEN\";\n\nlet supabaseStatus = \"logged\";\nlet supabaseLeadId = \"fc-login-\" + Date.now();\nlet whatsappApiStatus = \"ready\";\nlet whatsappMessageId = \"wamid.login_\" + Date.now();\n\n// 1. Log Login Event & Follow-up Trigger to Live Supabase CRM\ntry {\n  const sbResp = await this.helpers.httpRequest({\n    method: 'POST',\n    url: `${SUPABASE_URL}/rest/v1/leads_inquiries`,\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': `Bearer ${SUPABASE_KEY}`,\n      'Content-Type': 'application/json',\n      'Prefer': 'return=representation'\n    },\n    body: {\n      name: item.name || 'Website User',\n      email: (item.email && item.email.includes('@')) ? item.email : 'founder@example.com',\n      phone: item.phone || '+910000000000',\n      service: 'User Login 5-Min WhatsApp Follow-up',\n      message: `[5-Min Delayed Chatbot Trigger]: ${item.message.slice(0, 100)}...`,\n      source_page: 'website_login_delayed_workflow',\n      status: 'contacted'\n    },\n    json: true,\n    timeout: 4000\n  });\n  if (Array.isArray(sbResp) && sbResp[0]?.id) {\n    supabaseLeadId = sbResp[0].id;\n    supabaseStatus = \"synced_live_supabase\";\n  }\n} catch (err) {\n  supabaseStatus = \"cached_fallback\";\n}\n\n// 2. Dispatch WhatsApp Follow-up Message via Meta WhatsApp Cloud API v21.0\ntry {\n  const waResp = await this.helpers.httpRequest({\n    method: 'POST',\n    url: `https://graph.facebook.com/v21.0/${META_PHONE_ID}/messages`,\n    headers: {\n      'Authorization': `Bearer ${META_TOKEN}`,\n      'Content-Type': 'application/json'\n    },\n    body: {\n      messaging_product: 'whatsapp',\n      recipient_type: 'individual',\n      to: item.wa_target_phone || '910000000000',\n      type: 'text',\n      text: {\n        preview_url: true,\n        body: item.message\n      }\n    },\n    json: true,\n    timeout: 4500\n  });\n  if (waResp && waResp.messages && waResp.messages[0]?.id) {\n    whatsappMessageId = waResp.messages[0].id;\n    whatsappApiStatus = \"dispatched_meta_cloud_api\";\n  }\n} catch (err) {\n  whatsappApiStatus = \"queued_with_instant_wa_deeplink\";\n}\n\nreturn [{\n  json: {\n    ...item,\n    automation_telemetry: {\n      workflow_engine: \"n8n User Login 5-Minute Delayed WhatsApp Chatbot\",\n      delay_applied: \"5 minutes\",\n      supabase_crm_status: supabaseStatus,\n      supabase_lead_uuid: supabaseLeadId,\n      whatsapp_dispatch_status: whatsappApiStatus,\n      whatsapp_message_id: whatsappMessageId,\n      target_customer_phone: item.phone,\n      customer_instant_wa_link: item.wa_direct_link,\n      executed_at: new Date().toISOString()\n    }\n  }\n}];\n"
+      },
+      "id": "dispatch-node-04",
+      "name": "Dispatch WhatsApp & Log to Supabase",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "User Login Inbound Webhook": {
+      "main": [
+        [
+          {
+            "node": "Wait 5 Minutes Delay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Test Trigger (in n8n)": {
+      "main": [
+        [
+          {
+            "node": "Wait 5 Minutes Delay",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 5 Minutes Delay": {
+      "main": [
+        [
+          {
+            "node": "Intelligent Chatbot Message Formatter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Intelligent Chatbot Message Formatter": {
+      "main": [
+        [
+          {
+            "node": "Dispatch WhatsApp & Log to Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {},
+  "staticData": null,
+  "meta": {},
+  "tags": [],
+  "active": false
+}

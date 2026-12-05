@@ -1,0 +1,15 @@
+# Caddy v2 Automatic HTTPS Reverse Proxy for n8n on Oracle Cloud Always Free
+# Set N8N_HOST (or export N8N_HOST=n8n.yourdomain.com) in ../.env before starting Compose.
+# Caddy automatically obtains/renews Let's Encrypt TLS certificates and proxies WebSockets.
+
+{$N8N_HOST:n8n.example.com} {
+	encode gzip zstd
+
+	reverse_proxy n8n:5678 {
+		flush_interval -1
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}

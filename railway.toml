@@ -1,0 +1,20 @@
+# Railway Deployment Configuration
+#
+# CAVEAT (₹0/month Tier):
+# Railway includes a 30-day $5 trial, followed by a $1/month non-rolling Free credit
+# (capped at 1 vCPU / 0.5 GB RAM per service) with idle sleep after ~5-10 minutes of
+# inactivity. Because continuous 10-minute keep-alive pings keep the container awake
+# 24/7 and will exhaust the $1/month credit after the trial ends, use Railway Free
+# for burst / wake-on-webhook workloads post-trial rather than 24/7 continuous pinging.
+# For permanent ₹0/month 24/7 uptime, prefer Oracle Cloud Always Free, Render Free,
+# or Hugging Face Spaces.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+healthcheckPath = "/healthz"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

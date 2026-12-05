@@ -1,0 +1,13 @@
+# Exclude secrets, docs, local SQL scripts, workflow exports, and git metadata from image build context
+.env
+.env.*
+!.env.example
+scripts/
+supabase/
+workflows/
+oracle-cloud/
+*.md
+.git/
+.gitignore
+__pycache__/
+*.pyc

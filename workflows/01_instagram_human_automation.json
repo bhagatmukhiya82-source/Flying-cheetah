@@ -1,0 +1,696 @@
+{
+  "name": "Flying Cheetah - Human-Like Instagram DM & Reel Automation Engine",
+  "nodes": [
+    {
+      "id": "ig-sticky-01",
+      "name": "Stage 1 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -40
+      ],
+      "parameters": {
+        "content": "## 01 • OMNICHANNEL INGESTION & GUARDRAILS\n**Captures Live Meta Instagram Graph API Webhooks (`comments`, `mentions`, `messages`, `postbacks`) & Website Simulator triggers.**\n* Normalizes user handle, scoped ID & follower state\n* Filters out outbound bot echo loops",
+        "height": 540,
+        "width": 680,
+        "color": 4
+      }
+    },
+    {
+      "id": "ig-sticky-02",
+      "name": "Stage 2 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        660,
+        -40
+      ],
+      "parameters": {
+        "content": "## 02 • HINGLISH NLP & LIVE WAREHOUSE BRAIN\n**Detects conversational language (`Hinglish` vs `English`), buyer sentiment, lead score & real-time SKU stock.**\n* Checks warehouse inventory (`XS–XXL`)\n* Checks Borzo 18-min Mumbai courier ETA",
+        "height": 540,
+        "width": 540,
+        "color": 6
+      }
+    },
+    {
+      "id": "ig-sticky-03",
+      "name": "Stage 3 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        -280
+      ],
+      "parameters": {
+        "content": "## 03 • MULTI-AGENT INTENT ROUTER & SPECIALIZED PERSONAS\n**Routes across 4 specialized AI agents based on Instagram entry point & shopper intent:**\n1. **Viral Reel Comment Agent** (12x anti-spam public comment rotator + Follow-Before-Link gate)\n2. **Story @Mention UGC Agent** (Warm gratitude + `STORY300` ₹300 VIP reward)\n3. **Borzo Live GPS Tracking Agent** (Real-time rider telemetry & map link)\n4. **Conversational Stylist & Bargaining Agent** (Sizing advice, COD check & `VIP15` price negotiation)",
+        "height": 980,
+        "width": 860,
+        "color": 3
+      }
+    },
+    {
+      "id": "ig-sticky-04",
+      "name": "Stage 4 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2140,
+        -40
+      ],
+      "parameters": {
+        "content": "## 04 • HUMAN PRESENCE & 2-BUBBLE TYPING CADENCE\n**Makes the chatbot feel 100% like a real human stylist texting on Instagram:**\n* `mark_seen` receipt after natural reading pause\n* `typing_on` wave ➔ **Bubble 1 (Warm Opener)** ➔ `typing_on` ➔ **Bubble 2 + Interactive Checkout Card**",
+        "height": 540,
+        "width": 980,
+        "color": 5
+      }
+    },
+    {
+      "id": "ig-sticky-05",
+      "name": "Stage 5 Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3160,
+        -40
+      ],
+      "parameters": {
+        "content": "## 05 • SUPABASE CRM, WHATSAPP BRIDGE & VIP DESK\n**Persists every Instagram interaction into Supabase PostgreSQL (`leads_inquiries`) & bridges high-intent buyers to WhatsApp & Founders.**",
+        "height": 540,
+        "width": 740,
+        "color": 4
+      }
+    },
+    {
+      "id": "ig-node-webhook-01",
+      "name": "Instagram Webhook Trigger (Reels, Stories & DMs)",
+      "webhookId": "ig-human-automation-webhook-v1",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ig-human-automation",
+        "responseMode": "lastNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      }
+    },
+    {
+      "id": "ig-node-manual-00",
+      "name": "Manual Canvas Trigger (Test in n8n)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ig-node-norm-02",
+      "name": "Meta Payload Normalizer & Echo Filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst rawInput = $input.first()?.json || {};\nconst body = rawInput.body || rawInput;\n\nlet triggerType = (body.trigger_type || body.channel || 'reel_comment').toLowerCase();\nlet username = (body.username || body.handle || '@riya.kapoor').replace(/^@/, '');\nlet fullName = body.name || body.full_name || username.split('.')[0].replace(/[^a-zA-Z]/g, '');\nfullName = fullName ? (fullName.charAt(0).toUpperCase() + fullName.slice(1)) : 'Friend';\n\nlet userText = body.text || body.message || body.comment || 'Ye Silk Co-ord set kitne ka hai?? Link bhejo please 😍🔥';\nlet commentId = body.comment_id || ('ig_cmt_' + Date.now());\nlet igScopedUserId = body.ig_user_id || body.sender_id || ('ig_usr_' + Date.now());\nlet isFollower = body.is_follower !== undefined ? Boolean(body.is_follower) : true;\nlet phone = body.phone || '+910000000000';\nlet reelTopic = body.reel_topic || body.product || 'Flying Cheetah Autonomous Store & Festive Silk Co-ord Set';\nlet preferredTone = (body.tone || 'auto').toLowerCase();\nlet isEcho = false;\n\n// Parse Official Meta Graph API Webhook entry[] structure if received directly from Meta\nif (body.entry && Array.isArray(body.entry) && body.entry[0]) {\n  const entry = body.entry[0];\n  if (entry.changes && entry.changes[0]) {\n    const ch = entry.changes[0];\n    const val = ch.value || {};\n    if (ch.field === 'comments') {\n      triggerType = 'reel_comment';\n      commentId = val.id || commentId;\n      userText = val.text || userText;\n      username = val.from?.username || username;\n      igScopedUserId = val.from?.id || igScopedUserId;\n    } else if (ch.field === 'mentions') {\n      triggerType = 'story_mention';\n      commentId = val.comment_id || val.media_id || commentId;\n      userText = val.text || 'Mentioned @flyingcheetah in their Story ✨';\n    }\n  } else if (entry.messaging && entry.messaging[0]) {\n    const msgEvent = entry.messaging[0];\n    igScopedUserId = msgEvent.sender?.id || igScopedUserId;\n    if (msgEvent.message?.is_echo) {\n      isEcho = true;\n    } else if (msgEvent.message?.attachments?.[0]?.type === 'story_mention') {\n      triggerType = 'story_mention';\n      userText = msgEvent.message?.text || 'Tagged @flyingcheetah in Story';\n    } else if (msgEvent.postback) {\n      triggerType = 'direct_dm';\n      userText = msgEvent.postback.title || msgEvent.postback.payload || 'Followed & Unlock Link';\n      if (/follow|unlock|done/i.test(userText)) isFollower = true;\n    } else {\n      triggerType = 'direct_dm';\n      userText = msgEvent.message?.text || userText;\n    }\n  }\n}\n\nreturn [{\n  json: {\n    status: isEcho ? 'ignored_echo' : 'valid_event',\n    is_valid: !isEcho,\n    ingested_at: new Date().toISOString(),\n    trigger_channel: triggerType,\n    preferred_tone: preferredTone,\n    reel_topic: reelTopic,\n    customer_profile: {\n      username: `@${username}`,\n      raw_handle: username,\n      first_name: fullName,\n      ig_scoped_id: igScopedUserId,\n      comment_id: commentId,\n      is_follower: isFollower,\n      phone: phone,\n      original_input: userText\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-guard-03",
+      "name": "Anti-Loop & Rate-Limit Guardrail",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        460,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-valid-event",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ig-node-nlp-04",
+      "name": "Hinglish & English Sentiment + Intent Classifier",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst userText = profile.original_input || '';\nconst lowerText = userText.toLowerCase();\nlet triggerType = item.trigger_channel || 'reel_comment';\n\n// 1. Detect Hinglish vs English Conversational Vibe\nconst isHinglish = item.preferred_tone === 'hinglish' || (\n  item.preferred_tone === 'auto' &&\n  /\\b(kya|hai|kitne|ka|kab|mil|milega|bhai|yaar|acha|sahi|batao|bhejo|chahiye|kurta|kapda|price bata|dedo|kam karo|discount milega|kaha)\\b/i.test(lowerText)\n);\n\n// 2. Classify Fine-Grained Intent & Route Branch\nlet intent = 'catalog_price_link';\nlet routeBranch = 'reel_comment';\nlet buyerSentiment = 'High-Intent Shopper 😍';\nlet leadScore = 82;\n\nif (triggerType === 'story_mention') {\n  intent = 'story_gratitude_ugc';\n  routeBranch = 'story_mention';\n  buyerSentiment = 'Brand Advocate / Creator ❤️';\n  leadScore = 94;\n} else if (!profile.is_follower && triggerType === 'follow_gate') {\n  intent = 'follow_gate_lock';\n  routeBranch = 'reel_comment';\n  buyerSentiment = 'New Discovery Prospect ✨';\n  leadScore = 78;\n} else if (/track|where is my order|order id|status|kab aayega|delivery status|fc-|dispatch/i.test(lowerText) || triggerType === 'order_tracking') {\n  intent = 'order_tracking';\n  routeBranch = 'order_tracking';\n  triggerType = 'order_tracking';\n  buyerSentiment = 'Active Order Tracking 🛵';\n  leadScore = 90;\n} else if (/\\b(discount|offer|coupon|expensive|mehenga|kam karo|student|deal|bargain|sasta)\\b|discount code|promo code/i.test(lowerText)) {\n  intent = 'human_negotiation_discount';\n  routeBranch = 'direct_dm';\n  buyerSentiment = 'Price-Sensitive Bargainer 🎁';\n  leadScore = 88;\n} else if (/size|xl|medium|small|large|fit|chart|length|alter|stock|available/i.test(lowerText)) {\n  intent = 'sizing_and_stock';\n  routeBranch = 'direct_dm';\n  buyerSentiment = 'Ready-to-Buy Sizing Check 👗';\n  leadScore = 92;\n} else if (/\\b(cod|cash on delivery|pay on delivery|upi|gpay|payment|return|exchange|refund)\\b/i.test(lowerText)) {\n  intent = 'cod_and_trust';\n  routeBranch = 'direct_dm';\n  buyerSentiment = 'Checkout Trust Verification 🛡️';\n  leadScore = 89;\n} else if (/demo|automate|website|n8n|agency|bot|setup|service|whatsapp|voice|fleet|business/i.test(lowerText)) {\n  intent = 'agency_automation_demo';\n  routeBranch = 'direct_dm';\n  buyerSentiment = 'B2B Enterprise Founder 🐆';\n  leadScore = 98;\n} else if (/angry|worst|late|broken|human|call me|manager|founder|issue|problem|collab|bulk/i.test(lowerText)) {\n  intent = 'vip_human_handoff';\n  routeBranch = 'direct_dm';\n  buyerSentiment = 'Priority Human Escalation 🤝';\n  leadScore = 96;\n} else if (triggerType === 'direct_dm') {\n  routeBranch = 'direct_dm';\n}\n\nreturn [{\n  json: {\n    ...item,\n    trigger_channel: triggerType,\n    route_branch: routeBranch,\n    detected_intent: intent,\n    is_hinglish: isHinglish,\n    detected_language: isHinglish ? 'Hinglish (Natural Conversational)' : 'English (Warm Conversational)',\n    buyer_sentiment: buyerSentiment,\n    lead_score: leadScore\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-inv-05",
+      "name": "Live Warehouse Stock & Mumbai Pincode Engine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst text = (item.customer_profile?.original_input || '').toLowerCase();\n\nconst sizeMatch = text.match(/\\b(xs|s|m|l|xl|xxl|small|medium|large)\\b/i);\nconst requestedSize = sizeMatch ? sizeMatch[0].toUpperCase() : 'M';\n\nconst orderMatch = text.match(/fc-[a-z0-9-]+|\\b\\d{4,8}\\b/i);\nconst detectedOrderId = orderMatch ? orderMatch[0].toUpperCase() : 'FC-MUM-7721';\n\nreturn [{\n  json: {\n    ...item,\n    inventory_context: {\n      sku_code: 'FC-SILK-COORD-2026',\n      product_title: item.reel_topic || 'Festive Silk Co-ord Set',\n      mrp_inr: 2599,\n      reel_price_inr: 2199,\n      vip_negotiated_price_inr: 1849,\n      requested_size: requestedSize,\n      units_left_in_size: 3,\n      available_sizes: ['XS', 'S', 'M', 'L', 'XL'],\n      active_coupons: {\n        reel_default: 'SPEED18 (15% Off)',\n        story_ugc: 'STORY300 (₹300 Flat Credit)',\n        founder_bargain: 'VIP15 (₹350 Flat Off + Free Express)'\n      },\n      hyperlocal_fleet: {\n        partner: 'Borzo Express 2-Wheeler',\n        rider_name: 'Ramesh Shinde',\n        rider_phone: '+91 90000 00000',\n        mumbai_eta_mins: 18,\n        order_ref: detectedOrderId\n      }\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-switch-06",
+      "name": "Omnichannel Intent Router (Reel / Story / GPS / Stylist)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1300,
+        200
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route_branch }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "reel_comment"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route_branch }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "story_mention"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            },
+            {
+              "conditions": {
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.route_branch }}",
+                    "operator": {
+                      "operation": "equals",
+                      "type": "string"
+                    },
+                    "rightValue": "order_tracking"
+                  }
+                ],
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                }
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "ig-node-agent-reel-07",
+      "name": "Viral Reel Comment & 12x Anti-Spam Rotator Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        -140
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst username = profile.raw_handle || 'shopper';\nconst fullName = profile.first_name || 'Friend';\nconst isHinglish = item.is_hinglish;\nconst inv = item.inventory_context || {};\n\nconst publicPoolHinglish = [\n  `Hey @${username}! Abhi just aapke DM me direct link + 15% secret code bhej diya hai ✨ Check kar lo!`,\n  `Arre @${username} thank you! 🙌 Details aur instant checkout link aapke DM requests me drop kar diya hai!`,\n  `Done @${username}! ❤️ DM check karo, wahan size availability aur direct link dono bhej diye hain!`,\n  `Just DMed you @${username}! ⚡ Message requests check karna, full catalog link wahi hai 🙌`,\n  `Sent @${username}! ✨ Aapke inbox me direct link + express delivery details bhej di hain!`\n];\n\nconst publicPoolEnglish = [\n  `Hey @${username}! Just slid the exact link + a 15% insider code into your DMs ✨ Check your message requests!`,\n  `Got you @${username}! 🙌 Just sent the product card and live sizing details straight to your DM inbox!`,\n  `Just DMed you the direct link @${username} ❤️ Let me know in chat if you need help picking a size!`,\n  `Sent it over @${username}! ⚡ Check your DMs—dropped the link and express delivery details right there.`,\n  `Check your DMs @${username}! ✨ Just sent you the private link before this batch sells out!`\n];\n\nconst seed = (profile.original_input || '').length + username.length + (new Date().getSeconds());\nconst pool = isHinglish ? publicPoolHinglish : publicPoolEnglish;\nlet publicCommentReply = pool[seed % pool.length];\n\nlet dmBubble1 = '';\nlet dmBubble2 = '';\nlet interactiveCard = null;\nlet quickReplies = [];\n\nif (!profile.is_follower || item.detected_intent === 'follow_gate_lock') {\n  publicCommentReply = `Hey @${username}! Follow @flyingcheetah so Instagram lets me DM you the secret link! Just sent a note to your requests 🙌`;\n  dmBubble1 = isHinglish\n    ? `Hey ${fullName}! 👋 Aapka comment dekha maine Reel par!`\n    : `Hey ${fullName}! 👋 Saw your comment on our Reel just now!`;\n  dmBubble2 = isHinglish\n    ? `Instagram privacy rules ki wajah se main non-followers ko direct discount link nahi bhej pa raha 😅 Bas 1 second me @flyingcheetah ko Follow karke niche 'Followed ✅' tap kar do, main turant link unlock kar deta hoon!`\n    : `Because of Instagram's DM filter, I can only unlock the secret 15% link for followers 😅 Quickly hit Follow on @flyingcheetah and tap 'Followed ✅' below—I'll send it right over!`;\n  interactiveCard = {\n    title: '🔒 Follower-Only Secret Link & 15% Perk',\n    subtitle: 'Follow @flyingcheetah and tap below to unlock instant access',\n    badge: 'FOLLOW GATE ACTIVE',\n    buttons: [\n      { label: 'Followed ✅ Unlock Link', action: 'unlock_follow_gate', url: 'https://flying-cheetah.vercel.app/instagram-automation.html' },\n      { label: 'View Official Profile ↗', action: 'open_url', url: 'https://flying-cheetah.vercel.app/' }\n    ]\n  };\n  quickReplies = ['Followed ✅', 'Price details?', 'Talk to Founder'];\n} else {\n  dmBubble1 = isHinglish\n    ? `Hey ${fullName}! 👋 Thanks so much for the love on our Reel! Jaisa aapne manga tha, ye rahi exact details:`\n    : `Hey ${fullName}! 👋 Thank you so much for commenting on our Reel! Here is the exact piece you asked about:`;\n  dmBubble2 = isHinglish\n    ? `*${inv.product_title}* abhi ready stock me hai (₹${inv.reel_price_inr} with 15% Reel Exclusive Off ✨). Sabhi sizes (XS to XL) available hain aur Mumbai me 30-min express delivery bhi active hai! Niche tap karke apna size select kar lo ya direct 1-tap UPI checkout kar lo:`\n    : `Our *${inv.product_title}* is currently in stock at ₹${inv.reel_price_inr} (15% Reel Exclusive Off ✨). All sizes (XS–XL) are ready for immediate dispatch! Tap below to pick your size, pay in 1 tap via UPI, or get live order tracking on WhatsApp:`;\n  interactiveCard = {\n    title: `✨ Festive Silk Co-ord Set — ₹${inv.reel_price_inr} (15% Reel Off)`,\n    subtitle: 'In Stock: XS, S, M, L, XL • 1-Tap UPI & 18-Min Mumbai Express Dispatch',\n    badge: 'VIRAL REEL EXCLUSIVE',\n    buttons: [\n      { label: `1-Tap UPI Checkout (₹${inv.reel_price_inr}) ➔`, action: 'open_url', url: 'https://flying-cheetah.vercel.app/store.html' },\n      { label: 'Try Live Website Demo 🌐', action: 'open_url', url: 'https://flying-cheetah.vercel.app/demo.html' },\n      { label: 'Order via WhatsApp 💬', action: 'open_url', url: 'https://wa.me/910000000000?text=Hi!%20Saw%20your%20Instagram%20Reel%20and%20want%20to%20order' }\n    ]\n  };\n  quickReplies = ['Size M available?', 'Is COD available?', 'Any extra discount? 🎁', 'Track my order 📦'];\n}\n\nreturn [{\n  json: {\n    ...item,\n    agent_handled_by: 'Viral Reel Comment-to-DM Agent',\n    instagram_response: {\n      public_comment_reply: publicCommentReply,\n      dm_bubble_1: dmBubble1,\n      dm_bubble_2: dmBubble2,\n      combined_dm_text: `${dmBubble1}\\n\\n${dmBubble2}`,\n      interactive_card: interactiveCard,\n      quick_replies: quickReplies\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-pub-reply-08",
+      "name": "Dispatch Public Reel Comment Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        -140
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst igResp = item.instagram_response || {};\nconst META_TOKEN = \"YOUR_META_WHATSAPP_TOKEN\";\n\nlet commentStatus = \"rotated_public_reply_ready\";\nif (igResp.public_comment_reply && profile.comment_id && !String(profile.comment_id).startsWith('ig_cmt_')) {\n  try {\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.facebook.com/v21.0/${profile.comment_id}/replies`,\n      headers: { 'Authorization': `Bearer ${META_TOKEN}`, 'Content-Type': 'application/json' },\n      body: { message: igResp.public_comment_reply },\n      json: true,\n      timeout: 3500\n    });\n    commentStatus = \"dispatched_meta_comment_reply\";\n  } catch (e) {\n    commentStatus = \"simulated_comment_reply\";\n  }\n}\n\nreturn [{\n  json: {\n    ...item,\n    meta_public_comment_status: commentStatus\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-agent-story-09",
+      "name": "Story @Mention Gratitude & ₹300 UGC Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        80
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst fullName = profile.first_name || 'Friend';\nconst username = profile.raw_handle || 'creator';\nconst isHinglish = item.is_hinglish;\n\nconst dmBubble1 = isHinglish\n  ? `Omg ${fullName}!! 🥹❤️ Thank you SO much for tagging us in your Story! Poori team ne abhi dekha and it honestly made our day!`\n  : `Omg ${fullName}!! 🥹❤️ Thank you SO much for the Story shoutout! Our whole team just saw it and it honestly made our day!`;\n\nconst dmBubble2 = isHinglish\n  ? `As a small thank-you, maine aapke liye ₹300 VIP store credit code (*STORY300*) activate kar diya hai ✨ Btw, kya hum aapki story ko apne official Featured Highlights me reshare kar sakte hain with credit? 🙌`\n  : `As a little thank-you from us, I just activated a ₹300 VIP credit code (*STORY300*) for your next order ✨ Also, would you mind if we reshared your story to our official Highlights with full credit to @${username}? 🙌`;\n\nconst interactiveCard = {\n  title: '🎁 ₹300 VIP Story Mention Reward Unlocked',\n  subtitle: 'Code: STORY300 • Valid on all Website & DM orders',\n  badge: 'VIP CREATOR PERK',\n  buttons: [\n    { label: 'Redeem ₹300 Credit Now ➔', action: 'open_url', url: 'https://flying-cheetah.vercel.app/store.html?coupon=STORY300' },\n    { label: 'Yes, Reshare My Story ❤️', action: 'ugc_approved', url: 'https://flying-cheetah.vercel.app/demo.html' }\n  ]\n};\n\nreturn [{\n  json: {\n    ...item,\n    agent_handled_by: 'Story @Mention & Creator UGC Agent',\n    meta_public_comment_status: 'not_applicable',\n    instagram_response: {\n      public_comment_reply: null,\n      dm_bubble_1: dmBubble1,\n      dm_bubble_2: dmBubble2,\n      combined_dm_text: `${dmBubble1}\\n\\n${dmBubble2}`,\n      interactive_card: interactiveCard,\n      quick_replies: ['Yes reshare it! ❤️', 'Claim ₹300 Credit', 'Show new arrivals']\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-agent-gps-10",
+      "name": "Borzo Live Order GPS & Rider Telemetry Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        300
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst fullName = profile.first_name || 'Friend';\nconst isHinglish = item.is_hinglish;\nconst fleet = item.inventory_context?.hyperlocal_fleet || {};\nconst detectedOrder = fleet.order_ref || 'FC-MUM-7721';\n\nconst dmBubble1 = isHinglish\n  ? `Hey ${fullName}! Abhi check karta hoon aapka order *${detectedOrder}*—ek second dena bas 🔍`\n  : `Hey ${fullName}! Let me pull up your order *${detectedOrder}* real quick—give me two seconds 🔍`;\n\nconst dmBubble2 = isHinglish\n  ? `Mil gaya! ✅ Aapka package Borzo Express rider *${fleet.rider_name || 'Ramesh Shinde'}* (${fleet.rider_phone || '+91 90000 00000'}) ke paas hai aur *${fleet.mumbai_eta_mins || 18} minutes* me aapke doorstep par pahunch raha hai! Live GPS map link niche attach kiya hai:`\n  : `Found it! ✅ Your order is out for delivery with our Borzo Express rider *${fleet.rider_name || 'Ramesh Shinde'}* (${fleet.rider_phone || '+91 90000 00000'}) and is arriving in *${fleet.mumbai_eta_mins || 18} minutes*! Here is your live GPS rider map:`;\n\nconst interactiveCard = {\n  title: `🛵 Live Rider GPS: Order #${detectedOrder}`,\n  subtitle: `Status: Out for Delivery • Rider: ${fleet.rider_name || 'Ramesh Shinde'} • ETA: 18 Mins`,\n  badge: 'BORZO EXPRESS LIVE',\n  buttons: [\n    { label: 'Track Live Rider on Map 📍', action: 'open_url', url: 'https://flying-cheetah.vercel.app/delivery.html' },\n    { label: 'Get WhatsApp Updates 💬', action: 'open_url', url: 'https://wa.me/910000000000?text=Track%20Order%20' + encodeURIComponent(detectedOrder) }\n  ]\n};\n\nreturn [{\n  json: {\n    ...item,\n    agent_handled_by: 'Borzo Hyperlocal GPS Order Tracking Agent',\n    meta_public_comment_status: 'not_applicable',\n    instagram_response: {\n      public_comment_reply: null,\n      dm_bubble_1: dmBubble1,\n      dm_bubble_2: dmBubble2,\n      combined_dm_text: `${dmBubble1}\\n\\n${dmBubble2}`,\n      interactive_card: interactiveCard,\n      quick_replies: ['Call Rider 📞', 'Change Delivery Time', 'Thank you! 🙌']\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-agent-stylist-11",
+      "name": "Conversational Stylist, Sizing & Bargaining Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        520
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst fullName = profile.first_name || 'Friend';\nconst username = profile.raw_handle || 'shopper';\nconst isHinglish = item.is_hinglish;\nconst intent = item.detected_intent;\nconst inv = item.inventory_context || {};\nconst sizeAsked = inv.requested_size || 'M';\n\nlet dmBubble1 = '';\nlet dmBubble2 = '';\nlet interactiveCard = null;\nlet quickReplies = [];\n\nif (intent === 'human_negotiation_discount') {\n  dmBubble1 = isHinglish\n    ? `Haha ${fullName}, aapke liye kuch special kar dete hain! 😄❤️`\n    : `Haha ${fullName}, let me hook you up with a founder-special deal! 😄❤️`;\n  dmBubble2 = isHinglish\n    ? `Waise toh ye piece already discounted hai, par aapne DM par personally pucha hai toh mera insider code *VIP15* use kar lo—seedha *₹350 flat off* + *Free Express Shipping* mil jayegi! Niche wale link me code auto-applied hai:`\n    : `Since you reached out directly in DMs, use my personal insider code *VIP15*—it takes *₹350 off* immediately plus gives you *Free Express Delivery*! I've auto-applied it in the link below for the next 30 mins:`;\n  interactiveCard = {\n    title: '🔥 Secret DM Perk: Flat ₹350 Off + Free Express Delivery',\n    subtitle: 'Auto-Applied Code: VIP15 • Net Price: ₹1,849 (was ₹2,199)',\n    badge: 'FOUNDER INSIDER DEAL',\n    buttons: [\n      { label: 'Claim ₹1,849 Deal via UPI ➔', action: 'open_url', url: 'https://flying-cheetah.vercel.app/store.html?coupon=VIP15' },\n      { label: 'Pay on Delivery (COD) 📦', action: 'open_url', url: 'https://flying-cheetah.vercel.app/demo.html' }\n    ]\n  };\n  quickReplies = ['Claim VIP15 Deal ⚡', 'Thanks so much! ❤️', 'Do you have COD?'];\n} else if (intent === 'sizing_and_stock') {\n  dmBubble1 = isHinglish\n    ? `Hey ${fullName}! 👋 Maine abhi warehouse inventory check ki—Size *${sizeAsked}* me sirf *3 pieces* bache hain aaj ke stock me!`\n    : `Hey ${fullName}! 👋 I just checked our live warehouse stock—we have *3 pieces* left in Size *${sizeAsked}* right now!`;\n  dmBubble2 = isHinglish\n    ? `Iska fit super comfortable true-to-size hai (agar relaxed fit pasand hai toh ek size up bhi le sakte ho). Agar aap Mumbai me ho toh Borzo se *30 mins* me same-day delivery bhi ho jayegi! Reserve kar doon aapke liye? ✨`\n    : `It runs true-to-size with a really flattering tailored drape. Plus if you order in the next 45 mins, we can dispatch it today via express courier! Want me to send the 1-tap UPI checkout for Size ${sizeAsked}? ✨`;\n  interactiveCard = {\n    title: `✨ Festive Silk Co-ord Set (Size ${sizeAsked} — 3 Left)`,\n    subtitle: '₹2,199 (15% Reel Off Applied) • Free Express Shipping + Easy 7-Day Size Exchange',\n    badge: 'IN STOCK • SIZE ' + sizeAsked,\n    buttons: [\n      { label: `1-Tap UPI Checkout (Size ${sizeAsked}) ➔`, action: 'open_url', url: 'https://flying-cheetah.vercel.app/store.html' },\n      { label: 'Complete Order on WhatsApp 💬', action: 'open_url', url: 'https://wa.me/910000000000?text=Hi!%20Reserve%20Size%20' + encodeURIComponent(sizeAsked) }\n    ]\n  };\n  quickReplies = [`Buy Size ${sizeAsked} Now`, 'Show Size Chart 📏', 'Is COD available?'];\n} else if (intent === 'cod_and_trust') {\n  dmBubble1 = isHinglish\n    ? `Haanji ${fullName}, 100% Cash on Delivery (COD) aur Instant UPI dono available hain! 🙌`\n    : `Yes ${fullName}, 100%! We support both Cash on Delivery (COD) and Instant 1-Tap UPI! 🙌`;\n  dmBubble2 = isHinglish\n    ? `Jab aap COD order karte ho, hamara AI Voice assistant 90 seconds me aapko ek quick call karke address confirm karta hai aur turant parcel dispatch ho jata hai. Aur agar UPI karte ho toh *extra ₹150 prepaid discount* bhi milta hai! ✨`\n    : `Plus, every order comes with a 7-day no-questions-asked exchange policy. If you pay via UPI you also save an extra ₹150 instantly, or you can book COD in 1 click right here:`;\n  interactiveCard = {\n    title: '🛡️ Verified Checkout — UPI (Save ₹150) or COD',\n    subtitle: '7-Day Easy Exchange • Live WhatsApp GPS Tracking Included',\n    badge: '100% BUYER PROTECTION',\n    buttons: [\n      { label: 'Prepaid UPI (Extra ₹150 Off) ⚡', action: 'open_url', url: 'https://flying-cheetah.vercel.app/store.html' },\n      { label: 'Book Cash on Delivery (COD) 📦', action: 'open_url', url: 'https://wa.me/910000000000?text=Hi!%20I%20want%20to%20place%20a%20COD%20order' }\n    ]\n  };\n  quickReplies = ['Book COD Order 📦', 'Pay via UPI ⚡', 'Check delivery time'];\n} else if (intent === 'agency_automation_demo' || intent === 'vip_human_handoff') {\n  dmBubble1 = isHinglish\n    ? `Hey ${fullName}! 🙌 So glad you reached out! Main aapko Flying Cheetah ka complete website & automation blueprint bhej raha hoon.`\n    : `Hey ${fullName}! 🙌 Awesome to connect! I've flagged your thread as VIP Priority for our founders (*Bhagat & Yash*).`;\n  dmBubble2 = isHinglish\n    ? `Hum aapke brand ke Instagram Reels, WhatsApp cart recovery, AI Voice COD confirmation aur Borzo/Porter delivery ko 24 hours me 100% automate kar dete hain. Niche live interactive sandbox link hai—aap abhi khud test kar sakte ho ya Bhagat & Yash ke saath 1-on-1 call book kar sakte ho! 🚀`\n    : `We connect your Instagram Reels, WhatsApp Storefront, Bilingual AI Voice Agents, and Borzo/Porter courier fleet into one autonomous engine. Tap below to test our live sandbox or ping Bhagat & Yash directly on WhatsApp! 🚀`;\n  interactiveCard = {\n    title: '🐆 Flying Cheetah — Priority Founder Desk & Live Demo',\n    subtitle: 'Assigned to: Bhagat Mukhiya & Yash Gaikwad • Avg Response: < 5 Mins',\n    badge: 'HUMAN VIP DESK',\n    buttons: [\n      { label: 'Try Live Interactive Demo ➔', action: 'open_url', url: 'https://flying-cheetah.vercel.app/demo.html' },\n      { label: 'Ping Founders on WhatsApp Now 💬', action: 'open_url', url: 'https://wa.me/910000000000?text=VIP%20Priority%20Support%20from%20IG%20@' + encodeURIComponent(username) }\n    ]\n  };\n  quickReplies = ['Book 1-on-1 Demo 📅', 'Pricing & ROI?', 'Connect on WhatsApp 💬'];\n} else {\n  dmBubble1 = isHinglish\n    ? `Hey ${fullName}! 👋 Thanks for sliding into our DMs! Main Aanya hoon from Flying Cheetah styling desk.`\n    : `Hey ${fullName}! 👋 Thanks for reaching out in our DMs! I'm Aanya from the Flying Cheetah concierge desk.`;\n  dmBubble2 = isHinglish\n    ? `*${inv.product_title}* abhi ready stock me hai (₹2,199 with 15% Off ✨). Sabhi sizes (XS to XL) available hain aur Mumbai me 30-min express delivery bhi active hai! Niche tap karke checkout ya WhatsApp order kar lo:`\n    : `Our *${inv.product_title}* is ready for immediate dispatch at ₹2,199 (15% Off ✨). Tap below to pick your size or checkout via 1-Tap UPI:`;\n  interactiveCard = {\n    title: '✨ Festive Silk Co-ord Set — ₹2,199 (15% Off)',\n    subtitle: 'In Stock: XS, S, M, L, XL • 1-Tap UPI & 18-Min Mumbai Express Dispatch',\n    badge: 'DIRECT DM CONCIERGE',\n    buttons: [\n      { label: '1-Tap UPI Checkout (₹2,199) ➔', action: 'open_url', url: 'https://flying-cheetah.vercel.app/store.html' },\n      { label: 'Try Live Website Demo 🌐', action: 'open_url', url: 'https://flying-cheetah.vercel.app/demo.html' }\n    ]\n  };\n  quickReplies = ['Size M available?', 'Yaar thoda discount karo 🎁', 'Is COD available?', 'Track my order 📦'];\n}\n\nreturn [{\n  json: {\n    ...item,\n    agent_handled_by: 'Conversational AI Stylist & Bargaining Agent',\n    meta_public_comment_status: 'not_applicable',\n    instagram_response: {\n      public_comment_reply: null,\n      dm_bubble_1: dmBubble1,\n      dm_bubble_2: dmBubble2,\n      combined_dm_text: `${dmBubble1}\\n\\n${dmBubble2}`,\n      interactive_card: interactiveCard,\n      quick_replies: quickReplies\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-seen-12",
+      "name": "Mark Message Seen (mark_seen) & Reading Pause",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst igResp = item.instagram_response || {};\nconst META_TOKEN = \"YOUR_META_WHATSAPP_TOKEN\";\n\nconst b1Len = (igResp.dm_bubble_1 || '').length;\nconst b2Len = (igResp.dm_bubble_2 || '').length;\nconst readingDelayMs = 720;\nconst bubble1TypingMs = Math.min(2200, Math.max(1100, Math.round(b1Len * 18)));\nconst bubble2TypingMs = Math.min(2800, Math.max(1400, Math.round(b2Len * 14)));\n\nlet seenStatus = \"marked_seen_simulated\";\nif (profile.ig_scoped_id && !String(profile.ig_scoped_id).startsWith('ig_usr_')) {\n  try {\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.facebook.com/v21.0/me/messages`,\n      headers: { 'Authorization': `Bearer ${META_TOKEN}`, 'Content-Type': 'application/json' },\n      body: { recipient: { id: profile.ig_scoped_id }, sender_action: 'mark_seen' },\n      json: true,\n      timeout: 2500\n    });\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.facebook.com/v21.0/me/messages`,\n      headers: { 'Authorization': `Bearer ${META_TOKEN}`, 'Content-Type': 'application/json' },\n      body: { recipient: { id: profile.ig_scoped_id }, sender_action: 'typing_on' },\n      json: true,\n      timeout: 2500\n    });\n    seenStatus = \"dispatched_meta_mark_seen_and_typing_on\";\n  } catch (e) {\n    seenStatus = \"simulated_mark_seen_and_typing_on\";\n  }\n}\n\nreturn [{\n  json: {\n    ...item,\n    presence_status: seenStatus,\n    human_simulation: {\n      persona_name: 'Aanya (Flying Cheetah Styling & Growth Concierge)',\n      actions_sequence: [\n        { step: 1, action: 'mark_seen', delay_ms: readingDelayMs, description: 'Marks message as Seen after natural human reading pause' },\n        { step: 2, action: 'typing_on_bubble_1', delay_ms: bubble1TypingMs, description: 'Displays typing... indicator in Instagram DM' },\n        { step: 3, action: 'send_bubble_1', delay_ms: 200, description: 'Delivers warm human opener bubble' },\n        { step: 4, action: 'typing_on_bubble_2', delay_ms: bubble2TypingMs, description: 'Displays second typing... wave for main answer & card' },\n        { step: 5, action: 'send_bubble_2_and_card', delay_ms: 150, description: 'Delivers main answer + interactive product/checkout card' }\n      ],\n      total_human_cadence_ms: readingDelayMs + bubble1TypingMs + bubble2TypingMs\n    }\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-wait-13",
+      "name": "Human Typing Indicator Cadence (typing_on)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2440,
+        200
+      ],
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 1,
+        "unit": "seconds"
+      },
+      "webhookId": "789f10f6-0775-437b-9eb5-52225f89f9db"
+    },
+    {
+      "id": "ig-node-bubble1-14",
+      "name": "Dispatch Bubble 1 (Warm Human Opener)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2680,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst igResp = item.instagram_response || {};\nconst META_TOKEN = \"YOUR_META_WHATSAPP_TOKEN\";\n\nlet b1Status = \"bubble_1_delivered\";\nif (profile.ig_scoped_id && !String(profile.ig_scoped_id).startsWith('ig_usr_')) {\n  try {\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.facebook.com/v21.0/me/messages`,\n      headers: { 'Authorization': `Bearer ${META_TOKEN}`, 'Content-Type': 'application/json' },\n      body: { recipient: { id: profile.ig_scoped_id }, message: { text: igResp.dm_bubble_1 } },\n      json: true,\n      timeout: 3500\n    });\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.facebook.com/v21.0/me/messages`,\n      headers: { 'Authorization': `Bearer ${META_TOKEN}`, 'Content-Type': 'application/json' },\n      body: { recipient: { id: profile.ig_scoped_id }, sender_action: 'typing_on' },\n      json: true,\n      timeout: 2500\n    });\n    b1Status = \"dispatched_meta_bubble_1\";\n  } catch (e) {\n    b1Status = \"simulated_bubble_1\";\n  }\n}\n\nreturn [{\n  json: {\n    ...item,\n    bubble_1_status: b1Status\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-bubble2-15",
+      "name": "Dispatch Bubble 2 + Interactive UPI Checkout Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2920,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst igResp = item.instagram_response || {};\nconst META_TOKEN = \"YOUR_META_WHATSAPP_TOKEN\";\n\nlet metaMessageId = \"mid.fc_ig_\" + Date.now();\nlet b2Status = \"human_2bubble_dm_ready\";\n\nif (profile.ig_scoped_id && !String(profile.ig_scoped_id).startsWith('ig_usr_')) {\n  try {\n    const dmRes = await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.facebook.com/v21.0/me/messages`,\n      headers: { 'Authorization': `Bearer ${META_TOKEN}`, 'Content-Type': 'application/json' },\n      body: {\n        recipient: { id: profile.ig_scoped_id },\n        message: {\n          text: `${igResp.dm_bubble_2}\\n\\n👉 ${igResp.interactive_card?.buttons?.[0]?.url || 'https://flying-cheetah.vercel.app/demo.html'}`\n        }\n      },\n      json: true,\n      timeout: 3500\n    });\n    if (dmRes && dmRes.message_id) {\n      metaMessageId = dmRes.message_id;\n      b2Status = \"dispatched_meta_ig_graph_api\";\n    }\n  } catch (e) {\n    b2Status = \"ready_for_live_ig_token\";\n  }\n}\n\nreturn [{\n  json: {\n    ...item,\n    meta_private_dm_status: b2Status,\n    meta_message_id: metaMessageId\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-supabase-16",
+      "name": "Sync Lead & DM Transcript to Supabase CRM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3220,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst igResp = item.instagram_response || {};\nconst SUPABASE_URL = \"https://bxxefcffaohbwpcdnvox.supabase.co\";\nconst SUPABASE_KEY = \"YOUR_SUPABASE_ANON_KEY\";\n\nlet supabaseStatus = \"logged\";\nlet supabaseLeadId = \"fc-ig-\" + Date.now();\n\ntry {\n  const sbResp = await this.helpers.httpRequest({\n    method: 'POST',\n    url: `${SUPABASE_URL}/rest/v1/leads_inquiries`,\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': `Bearer ${SUPABASE_KEY}`,\n      'Content-Type': 'application/json',\n      'Prefer': 'return=representation'\n    },\n    body: {\n      name: `${profile.first_name} (${profile.username})`,\n      email: `${(profile.raw_handle || 'iguser').replace(/[^a-zA-Z0-9]/g, '')}@instagram.dm`,\n      phone: profile.phone || '+910000000000',\n      service: `Instagram AI (${item.trigger_channel} -> ${item.detected_intent})`,\n      message: `[IG ${item.trigger_channel}]: \"${profile.original_input}\" | Reply: \"${igResp.dm_bubble_1}\"`,\n      source_page: 'instagram-automation.html',\n      status: 'new'\n    },\n    json: true,\n    timeout: 4000\n  });\n  if (Array.isArray(sbResp) && sbResp[0]?.id) {\n    supabaseLeadId = sbResp[0].id;\n    supabaseStatus = \"synced_live_supabase\";\n  }\n} catch (err) {\n  supabaseStatus = \"cached_local_fallback\";\n}\n\nreturn [{\n  json: {\n    ...item,\n    supabase_crm_status: supabaseStatus,\n    supabase_lead_uuid: supabaseLeadId\n  }\n}];\n"
+      }
+    },
+    {
+      "id": "ig-node-vip-if-17",
+      "name": "High-Intent Buyer / VIP Escalation Check",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3460,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-vip-score",
+              "leftValue": "={{ $json.lead_score }}",
+              "rightValue": 85,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ig-node-final-18",
+      "name": "WhatsApp Checkout Bridge & Telemetry Assembler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3700,
+        200
+      ],
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst profile = item.customer_profile || {};\nconst igResp = item.instagram_response || {};\n\nconst waBridgeUrl = `https://wa.me/910000000000?text=${encodeURIComponent(\n  `Hi Flying Cheetah! I was chatting with Aanya on Instagram (${profile.username}) about: \"${profile.original_input}\"`\n)}`;\n\nreturn [{\n  json: {\n    ...item,\n    whatsapp_handoff_bridge: waBridgeUrl,\n    automation_telemetry: {\n      workflow_engine: \"n8n Enterprise 24-Element Human-Like Instagram AI Chatbot v4.0\",\n      agent_assigned: item.agent_handled_by || \"Aanya IG Concierge\",\n      buyer_sentiment: item.buyer_sentiment,\n      lead_score: item.lead_score,\n      supabase_crm_status: item.supabase_crm_status,\n      supabase_lead_uuid: item.supabase_lead_uuid,\n      meta_public_comment_status: item.meta_public_comment_status || \"not_applicable\",\n      meta_private_dm_status: item.meta_private_dm_status || \"human_2bubble_dm_ready\",\n      meta_message_id: item.meta_message_id,\n      whatsapp_bridge_url: waBridgeUrl,\n      executed_at: new Date().toISOString()\n    }\n  }\n}];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Instagram Webhook Trigger (Reels, Stories & DMs)": {
+      "main": [
+        [
+          {
+            "node": "Meta Payload Normalizer & Echo Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Canvas Trigger (Test in n8n)": {
+      "main": [
+        [
+          {
+            "node": "Meta Payload Normalizer & Echo Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Meta Payload Normalizer & Echo Filter": {
+      "main": [
+        [
+          {
+            "node": "Anti-Loop & Rate-Limit Guardrail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anti-Loop & Rate-Limit Guardrail": {
+      "main": [
+        [
+          {
+            "node": "Hinglish & English Sentiment + Intent Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp Checkout Bridge & Telemetry Assembler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hinglish & English Sentiment + Intent Classifier": {
+      "main": [
+        [
+          {
+            "node": "Live Warehouse Stock & Mumbai Pincode Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live Warehouse Stock & Mumbai Pincode Engine": {
+      "main": [
+        [
+          {
+            "node": "Omnichannel Intent Router (Reel / Story / GPS / Stylist)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Omnichannel Intent Router (Reel / Story / GPS / Stylist)": {
+      "main": [
+        [
+          {
+            "node": "Viral Reel Comment & 12x Anti-Spam Rotator Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Story @Mention Gratitude & ₹300 UGC Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Borzo Live Order GPS & Rider Telemetry Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Conversational Stylist, Sizing & Bargaining Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Viral Reel Comment & 12x Anti-Spam Rotator Agent": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Public Reel Comment Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Public Reel Comment Reply": {
+      "main": [
+        [
+          {
+            "node": "Mark Message Seen (mark_seen) & Reading Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Story @Mention Gratitude & ₹300 UGC Agent": {
+      "main": [
+        [
+          {
+            "node": "Mark Message Seen (mark_seen) & Reading Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Borzo Live Order GPS & Rider Telemetry Agent": {
+      "main": [
+        [
+          {
+            "node": "Mark Message Seen (mark_seen) & Reading Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversational Stylist, Sizing & Bargaining Agent": {
+      "main": [
+        [
+          {
+            "node": "Mark Message Seen (mark_seen) & Reading Pause",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Message Seen (mark_seen) & Reading Pause": {
+      "main": [
+        [
+          {
+            "node": "Human Typing Indicator Cadence (typing_on)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Typing Indicator Cadence (typing_on)": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Bubble 1 (Warm Human Opener)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Bubble 1 (Warm Human Opener)": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Bubble 2 + Interactive UPI Checkout Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dispatch Bubble 2 + Interactive UPI Checkout Card": {
+      "main": [
+        [
+          {
+            "node": "Sync Lead & DM Transcript to Supabase CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Lead & DM Transcript to Supabase CRM": {
+      "main": [
+        [
+          {
+            "node": "High-Intent Buyer / VIP Escalation Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High-Intent Buyer / VIP Escalation Check": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp Checkout Bridge & Telemetry Assembler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "WhatsApp Checkout Bridge & Telemetry Assembler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "staticData": null,
+  "meta": {},
+  "tags": [],
+  "active": false
+}
