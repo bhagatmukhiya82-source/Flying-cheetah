@@ -29,6 +29,13 @@
             document.head.appendChild(link);
         }
 
+        if (!document.querySelector("link[rel='manifest']")) {
+            const manifest = document.createElement('link');
+            manifest.rel = 'manifest';
+            manifest.href = 'manifest.json';
+            document.head.appendChild(manifest);
+        }
+
         if (!document.getElementById('fcMobileAppStyles')) {
             const cssLink = document.createElement('link');
             cssLink.id = 'fcMobileAppStyles';
@@ -302,11 +309,16 @@
         if (isOpen) {
             overlay.classList.add('opacity-0', 'pointer-events-none');
             drawer.classList.add('translate-x-full');
+            drawer.classList.remove('fc-drawer-open');
             document.body.style.overflow = '';
             if (burgerBtn) burgerBtn.setAttribute('aria-expanded', 'false');
         } else {
             overlay.classList.remove('opacity-0', 'pointer-events-none');
             drawer.classList.remove('translate-x-full');
+            drawer.querySelectorAll('a').forEach((link, i) => {
+                link.style.transitionDelay = `${Math.min(i, 12) * 22}ms`;
+            });
+            requestAnimationFrame(() => drawer.classList.add('fc-drawer-open'));
             document.body.style.overflow = 'hidden';
             if (burgerBtn) burgerBtn.setAttribute('aria-expanded', 'true');
         }
@@ -493,30 +505,54 @@
         };
     }
 
-    // 7. STUDIO SCROLL PROGRESS BEAM (COMPOSITOR-SAFE SCALEX)
+    // 7. STUDIO SCROLL PROGRESS BEAM, HEADER ELEVATION & BACK-TO-TOP PILL
     function initScrollProgressBar() {
-        if (!document.body || document.getElementById('fcScrollProgress')) return;
-        const bar = document.createElement('div');
-        bar.id = 'fcScrollProgress';
-        bar.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(bar);
+        if (!document.body) return;
+        let bar = document.getElementById('fcScrollProgress');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'fcScrollProgress';
+            bar.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(bar);
+        }
 
+        let topBtn = document.getElementById('fcBackToTop');
+        if (!topBtn) {
+            topBtn = document.createElement('button');
+            topBtn.id = 'fcBackToTop';
+            topBtn.type = 'button';
+            topBtn.setAttribute('aria-label', 'Scroll back to top');
+            topBtn.innerHTML = '<i class="fa-solid fa-arrow-up text-xs" aria-hidden="true"></i>';
+            topBtn.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            document.body.appendChild(topBtn);
+        }
+
+        const header = document.querySelector('header');
         let ticking = false;
-        const updateBar = () => {
+        const updateScrollState = () => {
             const docEl = document.documentElement;
+            const y = window.scrollY || docEl.scrollTop || 0;
             const maxScroll = Math.max(1, docEl.scrollHeight - docEl.clientHeight);
-            const pct = Math.max(0, Math.min(1, (window.scrollY || docEl.scrollTop || 0) / maxScroll));
+            const pct = Math.max(0, Math.min(1, y / maxScroll));
             bar.style.setProperty('--fc-scroll', pct.toFixed(4));
+            if (header) {
+                header.classList.toggle('fc-scrolled', y > 18);
+            }
+            if (topBtn) {
+                topBtn.classList.toggle('is-visible', y > 480);
+            }
             ticking = false;
         };
 
         window.addEventListener('scroll', () => {
             if (!ticking) {
                 ticking = true;
-                requestAnimationFrame(updateBar);
+                requestAnimationFrame(updateScrollState);
             }
         }, { passive: true });
-        updateBar();
+        updateScrollState();
     }
 
     // 8. UNIVERSAL STUDIO SCROLL CHOREOGRAPHY & LIVE KPI COUNTERS
@@ -530,15 +566,22 @@
             heroCurve.classList.add('fc-svg-draw');
         }
 
-        // Collect below-fold interactive cards, showcase frames & major section headers
+        // Enhance primary brand CTA buttons across all 26 pages with subtle light shimmer sweep
+        document.querySelectorAll('main a[class*="bg-orange-700"], main a[class*="bg-bikOrange"], main a[class*="bg-emerald-700"], main button[class*="bg-orange-700"], main button[class*="bg-bikOrange"], main button[class*="bg-emerald-700"]').forEach((cta) => {
+            cta.classList.add('btn-shimmer');
+        });
+
+        // Collect below-fold interactive cards, showcase frames, split columns & section headers
         const candidates = document.querySelectorAll(
-            'main section .card-anim, main section .fc-card-interactive, main section .fc-showcase-frame, main section > div > .text-center, [data-fc-reveal]'
+            'main section .card-anim, main section .fc-card-interactive, main section .fc-showcase-frame, main section > div > .text-center, main section .rounded-3xl.border, main section .rounded-2xl.border, [data-fc-reveal]'
         );
         const vh = window.innerHeight || 800;
         const toObserve = [];
 
         candidates.forEach((el) => {
-            if (el.closest('header') || el.closest('#fcHeroCard')) return;
+            if (el.closest('header') || el.closest('#fcHeroCard') || el.closest('table')) return;
+            // Skip nested cards whose parent is already being revealed
+            if (el.parentElement && el.parentElement.closest('.fc-reveal')) return;
             const rect = el.getBoundingClientRect();
             // Keep initial viewport above-the-fold elements 100% immediate for zero LCP delay
             if (rect.top < vh * 0.92) {
@@ -553,7 +596,19 @@
             }
             el.style.setProperty('--fc-delay', `${siblingIdx * 65}ms`);
             el.classList.add('fc-reveal');
+            if (el.classList.contains('fc-showcase-frame')) {
+                el.classList.add('fc-reveal-scale');
+            }
             toObserve.push(el);
+        });
+
+        // Animated horizontal progress / metric bars
+        const barTargets = document.querySelectorAll('main [data-fc-bar], main .h-2 > div[style*="width"], main .h-2\\.5 > div[style*="width"]');
+        barTargets.forEach((bar) => {
+            if (bar.getBoundingClientRect().top >= vh * 0.92) {
+                bar.classList.add('fc-bar-anim');
+                toObserve.push(bar);
+            }
         });
 
         if (toObserve.length > 0) {
@@ -634,7 +689,8 @@
     // 9. DESKTOP CARD SPOTLIGHT & ACCESSIBLE DROPDOWN / ESCAPE CONTROLLER
     function initCardSpotlightAndKeyboardA11y() {
         if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            document.querySelectorAll('.card-anim, .fc-card-interactive').forEach((card) => {
+            document.querySelectorAll('main .card-anim, main .fc-card-interactive, main .group.rounded-3xl, main .group.rounded-2xl').forEach((card) => {
+                if (card.closest('#fcHeroCard')) return;
                 card.classList.add('fc-spotlight-ready');
                 card.addEventListener('pointermove', (e) => {
                     const rect = card.getBoundingClientRect();
@@ -680,15 +736,23 @@
                 toggleMobileDrawer();
             }
 
-            // 3. Close audit modal or auth modal if open
+            // 3. Close audit modal, success modal, or auth modal if open
             const auditModal = document.getElementById('fcAuditModal');
             if (auditModal && !auditModal.classList.contains('pointer-events-none') && window.FC_LEADS && typeof window.FC_LEADS.closeAuditModal === 'function') {
                 window.FC_LEADS.closeAuditModal();
             }
+            const successModal = document.getElementById('fcSuccessModal');
+            if (successModal && !successModal.classList.contains('pointer-events-none') && window.FC_LEADS && typeof window.FC_LEADS.closeSuccessModal === 'function') {
+                window.FC_LEADS.closeSuccessModal();
+            }
             const authModal = document.getElementById('fcAuthModal');
             if (authModal && !authModal.classList.contains('pointer-events-none')) {
-                const closeBtn = document.getElementById('fcAuthCloseBtn');
-                if (closeBtn) closeBtn.click();
+                if (window.FC_AUTH && typeof window.FC_AUTH.closeAuthModal === 'function') {
+                    window.FC_AUTH.closeAuthModal();
+                } else {
+                    const closeBtn = document.getElementById('fcCloseAuthModalBtn');
+                    if (closeBtn) closeBtn.click();
+                }
             }
         });
     }

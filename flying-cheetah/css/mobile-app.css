@@ -153,4 +153,33 @@ html, body {
     header .max-w-7xl div h1 + span {
         display: none !important;
     }
+
+    /* Keep Back-to-Top pill safely above mobile bottom navigation bar */
+    #fcBackToTop {
+        bottom: 5.25rem !important;
+        right: 1rem !important;
+    }
+
+    /* Ensure auth, checkout, UPI, and audit modals sit above bottom nav and never clip on short phone viewports */
+    #fcAuthModal,
+    #fcForgotPasswordModal,
+    #fcGoogleEmailModal,
+    #fcMandatoryPhoneModal,
+    #fcAuditModal,
+    #fcSuccessModal {
+        z-index: 220 !important;
+        align-items: flex-start !important;
+        padding-top: 1rem !important;
+        padding-bottom: 1.5rem !important;
+    }
+
+    #fcAuthModalCard,
+    #fcForgotCard,
+    #fcAuditModalCard,
+    #fcSuccessModalCard {
+        max-height: calc(100dvh - 2.5rem) !important;
+        overflow-y: auto !important;
+        margin-top: auto !important;
+        margin-bottom: auto !important;
+    }
 }

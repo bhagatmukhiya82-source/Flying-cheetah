@@ -390,7 +390,10 @@
             const name = document.getElementById('demoName').value.trim();
             const email = document.getElementById('demoEmail')?.value.trim() || '';
             const phone = document.getElementById('demoPhone').value.trim();
-            const cleanPhone = phone.replace(/\D/g, '');
+            const cleanDigits = phone.replace(/\D/g, '');
+            const formattedPhone = (window.FC_AUTH && typeof window.FC_AUTH.sanitizePhone === 'function')
+                ? window.FC_AUTH.sanitizePhone(phone)
+                : (cleanDigits.length === 12 && cleanDigits.startsWith('91') ? '+' + cleanDigits : '+91' + cleanDigits.slice(-10));
             const store = document.getElementById('demoStore').value.trim();
             const focus = document.getElementById('demoFocus')?.value || 'automation';
             const volume = document.getElementById('demoVolume')?.value || '500_2000';
@@ -403,7 +406,9 @@
             const payload = {
                 name,
                 email,
-                phone: '+91' + cleanPhone,
+                phone: formattedPhone,
+                service: '1-on-1 Live Demo (' + focus + ')',
+                message: `Store: ${store} | Monthly Volume: ${volume} | Focus: ${focus}`,
                 store,
                 volume,
                 business_type: focus,
@@ -424,12 +429,12 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             name: name,
-                            phone: '+91' + cleanPhone,
+                            phone: formattedPhone,
                             email: email,
                             company: store,
                             volume: volume,
                             business_type: focus,
-                            modules: [slot],
+                            modules: [focus, slot],
                             notes: `Booked via VIP Demo Walkthrough (${focus} - ${slot} - ${volume})`
                         })
                     });

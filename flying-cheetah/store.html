@@ -264,7 +264,7 @@
             </div>
 
             <!-- RIGHT COLUMN: INTERACTIVE WHATSAPP MOBILE SIMULATOR (5 COLS) -->
-            <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-xl p-4 sm:p-6 sticky top-28 space-y-4">
+            <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-xl p-4 sm:p-6 lg:sticky lg:top-28 space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div class="flex items-center gap-2.5">
                         <div class="w-8 h-8 rounded-full bg-emerald-700 text-white flex items-center justify-center text-sm font-bold">
@@ -835,7 +835,22 @@
         function sendSimulatedCustomerMessage(text, intent) {
             appendChatMessage('user', text);
 
+            // Show live WhatsApp AI typing indicator
+            const box = document.getElementById('chatMessages');
+            const existingTyping = document.getElementById('fcWaTypingIndicator');
+            if (existingTyping) existingTyping.remove();
+            const typingEl = document.createElement('div');
+            typingEl.id = 'fcWaTypingIndicator';
+            typingEl.className = 'flex items-start gap-2 chat-bubble';
+            typingEl.innerHTML = `<div class="px-3.5 py-2.5 bg-white rounded-2xl rounded-tl-none border border-slate-200/80 shadow-sm inline-flex items-center gap-1.5" aria-label="AI Assistant is typing"><span class="fc-typing-dot"></span><span class="fc-typing-dot"></span><span class="fc-typing-dot"></span></div>`;
+            if (box) {
+                box.appendChild(typingEl);
+                box.scrollTop = box.scrollHeight;
+            }
+
             setTimeout(() => {
+                const t = document.getElementById('fcWaTypingIndicator');
+                if (t) t.remove();
                 if (intent === 'shirts') {
                     appendChatMessage('bot', `Here are our top trending shirts today in Mumbai:\n\n1️⃣ *Oversized Pure Linen Shirt* — ₹1,499 (Colors: Navy, White)\n2️⃣ *Indigo Handblock Kurta* — ₹1,850\n\n⚡ Delivered to your doorstep in 25 minutes via Borzo with 0% extra aggregator charge. Which size do you need (M, L, XL)?`);
                 } else if (intent === 'order_shirt') {
@@ -844,8 +859,21 @@
                 } else if (intent === 'track_rider') {
                     appendChatMessage('bot', `🛵 *Rider Live GPS Update:*\nRider *Ramesh Shinde* is currently 1.2 km away on S.V. Road.\nETA: *6 minutes* to your doorstep.\n🔗 Live Map: https://borzodelivery.com/in/tracking/FC-MUM-8891`);
                 }
-            }, 600);
+            }, 620);
         }
+
+        // Backdrop click & Escape key close for Storefront Modals
+        document.addEventListener('DOMContentLoaded', () => {
+            const checkoutM = document.getElementById('checkoutModal');
+            const upiM = document.getElementById('upiModal');
+            if (checkoutM) checkoutM.addEventListener('click', (e) => { if (e.target === checkoutM) closeCheckoutModal(); });
+            if (upiM) upiM.addEventListener('click', (e) => { if (e.target === upiM) closeUpiModal(); });
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                if (upiM && !upiM.classList.contains('hidden')) { closeUpiModal(); return; }
+                if (checkoutM && !checkoutM.classList.contains('hidden')) { closeCheckoutModal(); }
+            });
+        });
 
         function appendChatMessage(sender, text) {
             const box = document.getElementById('chatMessages');

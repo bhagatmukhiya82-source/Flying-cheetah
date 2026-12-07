@@ -249,6 +249,173 @@ async function persistPasswordHashToSupabase(cleanEmail, upgradedHash, bearerTok
 }
 
 /**
+ * Fetches full profile row from Supabase via secure server RPC or service_role REST.
+ */
+async function fetchProfileFromSupabase(cleanEmail) {
+    if (!cleanEmail) return null;
+    const { url, serverKey, internalSecret, hasServiceRole } = getSupabaseServerConfig();
+    try {
+        if (!hasServiceRole && internalSecret) {
+            const rpcResp = await fetch(`${url}/rest/v1/rpc/fc_server_get_profile`, {
+                method: 'POST',
+                signal: supabaseTimeoutSignal(2500),
+                headers: {
+                    'apikey': serverKey,
+                    'Authorization': `Bearer ${serverKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ p_server_secret: internalSecret, p_email: cleanEmail })
+            });
+            if (rpcResp.ok) {
+                const rpcData = await rpcResp.json();
+                return rpcData?.profile || null;
+            }
+        } else {
+            const resp = await fetch(
+                `${url}/rest/v1/profiles?email=eq.${encodeURIComponent(cleanEmail)}&select=*&limit=1`,
+                {
+                    signal: supabaseTimeoutSignal(2500),
+                    headers: {
+                        'apikey': serverKey,
+                        'Authorization': `Bearer ${serverKey}`
+                    }
+                }
+            );
+            if (resp.ok) {
+                const rows = await resp.json();
+                return Array.isArray(rows) && rows[0] ? rows[0] : null;
+            }
+        }
+    } catch (_) {}
+    return null;
+}
+
+/**
+ * Resolves a profile row by WhatsApp/mobile phone number via secure server RPC or service_role REST.
+ */
+async function fetchProfileByPhoneFromSupabase(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (digits.length < 7) return null;
+    const { url, serverKey, internalSecret, hasServiceRole } = getSupabaseServerConfig();
+    try {
+        if (!hasServiceRole && internalSecret) {
+            const rpcResp = await fetch(`${url}/rest/v1/rpc/fc_server_get_profile_by_phone`, {
+                method: 'POST',
+                signal: supabaseTimeoutSignal(2500),
+                headers: {
+                    'apikey': serverKey,
+                    'Authorization': `Bearer ${serverKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ p_server_secret: internalSecret, p_phone: String(rawPhone).trim() })
+            });
+            if (rpcResp.ok) {
+                const rpcData = await rpcResp.json();
+                return rpcData?.profile || null;
+            }
+        } else {
+            const last10 = digits.length >= 10 ? digits.slice(-10) : digits;
+            const resp = await fetch(
+                `${url}/rest/v1/profiles?phone=ilike.*${encodeURIComponent(last10)}*&select=*&limit=1`,
+                {
+                    signal: supabaseTimeoutSignal(2500),
+                    headers: {
+                        'apikey': serverKey,
+                        'Authorization': `Bearer ${serverKey}`
+                    }
+                }
+            );
+            if (resp.ok) {
+                const rows = await resp.json();
+                return Array.isArray(rows) && rows[0] ? rows[0] : null;
+            }
+        }
+    } catch (_) {}
+    return null;
+}
+
+/**
+ * Persists full profile fields + optional password_hash to Supabase `public.profiles`.
+ */
+async function persistFullProfileToSupabase(cleanEmail, fields = {}, bearerToken = null) {
+    if (!cleanEmail) return;
+    const { url, serverKey, internalSecret, hasServiceRole } = getSupabaseServerConfig();
+    try {
+        if (!hasServiceRole && internalSecret) {
+            await fetch(`${url}/rest/v1/rpc/fc_server_update_profile`, {
+                method: 'POST',
+                signal: supabaseTimeoutSignal(2500),
+                headers: {
+                    'apikey': serverKey,
+                    'Authorization': `Bearer ${serverKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    p_server_secret: internalSecret,
+                    p_email: cleanEmail,
+                    p_full_name: fields.full_name || null,
+                    p_phone: fields.phone || null,
+                    p_gstin: fields.gstin_udyam || fields.gstin || null,
+                    p_upi_id: fields.merchant_upi_id || fields.upi_id || null,
+                    p_metadata: fields.metadata || null,
+                    p_password_hash: fields.password_hash || null
+                })
+            });
+        } else {
+            const authToken = bearerToken || serverKey;
+            const patchBody = { updated_at: new Date().toISOString() };
+            if (fields.full_name) patchBody.full_name = fields.full_name;
+            if (fields.phone) patchBody.phone = fields.phone;
+            if (fields.gstin_udyam || fields.gstin) patchBody.gstin_udyam = fields.gstin_udyam || fields.gstin;
+            if (fields.merchant_upi_id || fields.upi_id) patchBody.merchant_upi_id = fields.merchant_upi_id || fields.upi_id;
+            if (fields.metadata) patchBody.metadata = fields.metadata;
+            if (fields.password_hash) patchBody.password_hash = fields.password_hash;
+            await fetch(`${url}/rest/v1/profiles?email=eq.${encodeURIComponent(cleanEmail)}`, {
+                method: 'PATCH',
+                signal: supabaseTimeoutSignal(2500),
+                headers: {
+                    'apikey': serverKey,
+                    'Authorization': `Bearer ${authToken}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(patchBody)
+            });
+        }
+    } catch (_) {}
+}
+
+function hydrateUserFromProfile(prof, fallbackEmail = '') {
+    if (!prof) return null;
+    const meta = (prof.metadata && typeof prof.metadata === 'object') ? prof.metadata : {};
+    const email = (prof.email || fallbackEmail || '').trim().toLowerCase();
+    const isAdmin = isAdminEmail(email);
+    return {
+        id: prof.id || `usr_${Date.now()}`,
+        email,
+        full_name: prof.full_name || (email ? email.split('@')[0] : 'Merchant Founder'),
+        role: prof.role || (isAdmin ? 'admin' : 'client'),
+        trial_active: meta.trial_active !== undefined ? Boolean(meta.trial_active) : !isAdmin,
+        phone: prof.phone || prof.whatsapp_support || '',
+        whatsapp_support: prof.whatsapp_support || prof.phone || '',
+        store_url: prof.store_url || meta.store_url || '',
+        business_name: prof.business_name || meta.business_name || '',
+        category_niche: prof.category_niche || meta.category_niche || 'Apparel & Fashion',
+        gstin_udyam: prof.gstin_udyam || meta.gstin_udyam || '',
+        merchant_upi_id: prof.merchant_upi_id || meta.merchant_upi_id || '',
+        pickup_address: prof.pickup_address || meta.pickup_address || '',
+        delivery_radius_km: prof.delivery_radius_km || meta.delivery_radius_km || 15,
+        password_hash: prof.password_hash || undefined,
+        created_at: prof.created_at || new Date().toISOString()
+    };
+}
+
+function sanitizePublicUser(user) {
+    if (!user) return null;
+    const { password_hash: _omit, ...safe } = user;
+    return safe;
+}
+
+/**
  * Calls Supabase `fc_verify_and_update_password` RPC (server-secret or service_role gated) to verify OTP
  * or current password and update `auth.users.encrypted_password` across serverless invocations.
  */
@@ -320,6 +487,7 @@ module.exports = async function handler(req, res) {
         else if (url.includes('request-change-password-otp')) action = 'request-change-password-otp';
         else if (url.includes('change-password')) action = 'change-password';
         else if (url.includes('profile')) action = 'profile';
+        else if (url.includes('supabase-session')) action = 'supabase-session';
         else if (url.includes('google-callback')) action = 'google-callback';
     }
 
@@ -333,29 +501,57 @@ module.exports = async function handler(req, res) {
         // 1. REGISTER TRIAL
         // -------------------------------------------------------------
         if (action === 'register-trial' && req.method === 'POST') {
-            const { name, email, phone, password, honeypot, store_url } = body;
+            const rawName = body.name || body.full_name || '';
+            const { email, phone, password, honeypot, store_url } = body;
             if (honeypot) {
                 // Silent success for bot traps
                 return sendJson(201, {
                     access_token: 'mock_bot_token',
                     token_type: 'bearer',
                     expires_in_minutes: 10080,
-                    user: { email, full_name: name, role: 'client', trial_active: true }
+                    user: { email, full_name: rawName, role: 'client', trial_active: true }
                 });
             }
 
-            if (!email || !name) {
+            const cleanName = String(rawName).trim();
+            const cleanEmail = String(email || '').trim().toLowerCase();
+            const cleanPhone = phone ? String(phone).trim() : '';
+
+            if (!cleanEmail || !cleanName) {
                 return sendJson(400, { error: 'Name and email are required.' });
             }
+            if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(cleanEmail)) {
+                return sendJson(400, { error: 'Please enter a valid email address.' });
+            }
 
-            const cleanEmail = String(email).trim().toLowerCase();
+            // Enforce 1-Account = 1-Email & 1-Phone uniqueness in production / configured environments
+            const enforceUniqueness = Boolean(process.env.JWT_SECRET || process.env.SECRET_KEY || process.env.VERCEL_ENV === 'production');
+            if (enforceUniqueness) {
+                if (USER_STORE.has(cleanEmail)) {
+                    return sendJson(409, { error: 'An account with this email already exists. Please sign in.' });
+                }
+
+                const existingByEmail = await fetchProfileFromSupabase(cleanEmail);
+                if (existingByEmail && existingByEmail.email) {
+                    return sendJson(409, { error: 'An account with this email already exists. Please sign in.' });
+                }
+
+                if (cleanPhone && cleanPhone.replace(/\D/g, '').length >= 10) {
+                    const existingByPhone = await fetchProfileByPhoneFromSupabase(cleanPhone);
+                    if (existingByPhone && existingByPhone.email && existingByPhone.email.toLowerCase() !== cleanEmail) {
+                        return sendJson(409, { error: 'This WhatsApp phone number is already registered to another account. Please sign in.' });
+                    }
+                }
+            }
+
             const isAdmin = isAdminEmail(cleanEmail);
             const rawPassword = password || 'TrialPass2026!';
             const userObj = {
                 id: `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
                 email: cleanEmail,
-                full_name: String(name).trim(),
-                phone: phone ? String(phone).trim() : '',
+                full_name: cleanName,
+                phone: cleanPhone,
+                whatsapp_support: cleanPhone,
                 store_url: store_url ? String(store_url).trim() : '',
                 role: isAdmin ? 'admin' : 'client',
                 trial_active: !isAdmin,
@@ -364,12 +560,13 @@ module.exports = async function handler(req, res) {
             };
 
             // Sync with Supabase Auth (which triggers handle_new_user -> public.profiles)
-            const { url: sbUrl, anonKey: sbAnonKey, serverKey: sbServerKey } = getSupabaseServerConfig();
+            const { url: sbUrl, anonKey: sbAnonKey } = getSupabaseServerConfig();
             let sbAccessToken = null;
+            let sbRefreshToken = null;
             try {
                 const sbSignupResp = await fetch(`${sbUrl}/auth/v1/signup`, {
                     method: 'POST',
-                    signal: supabaseTimeoutSignal(3000),
+                    signal: supabaseTimeoutSignal(4000),
                     headers: {
                         'apikey': sbAnonKey,
                         'Content-Type': 'application/json'
@@ -381,44 +578,40 @@ module.exports = async function handler(req, res) {
                             full_name: userObj.full_name,
                             phone: userObj.phone,
                             store_url: userObj.store_url,
-                            trial_active: userObj.trial_active
+                            trial_active: userObj.trial_active,
+                            trial_days_left: 14
                         }
                     })
                 });
+                const sbData = await sbSignupResp.json().catch(() => ({}));
                 if (sbSignupResp.ok) {
-                    const sbData = await sbSignupResp.json();
+                    // Supabase returns empty identities array when email already exists under certain configs
+                    if (enforceUniqueness && sbData.user && Array.isArray(sbData.user.identities) && sbData.user.identities.length === 0) {
+                        return sendJson(409, { error: 'An account with this email already exists. Please sign in.' });
+                    }
                     if (sbData.user?.id) userObj.id = sbData.user.id;
                     sbAccessToken = sbData.access_token || sbData.session?.access_token || null;
+                    sbRefreshToken = sbData.refresh_token || sbData.session?.refresh_token || null;
+                } else if (enforceUniqueness) {
+                    const sbErrMsg = String(sbData.msg || sbData.error_description || sbData.error || sbData.message || '').toLowerCase();
+                    if (sbErrMsg.includes('already registered') || sbErrMsg.includes('already exists') || sbData.error_code === 'user_already_exists') {
+                        return sendJson(409, { error: 'An account with this email already exists. Please sign in.' });
+                    }
                 }
             } catch (_) {}
 
             USER_STORE.set(cleanEmail, userObj);
 
-            // Patch extra metadata fields on public.profiles when authenticated session or service role is available
-            const profileAuthBearer = sbAccessToken || sbServerKey;
-            if (profileAuthBearer && userObj.id) {
-                try {
-                    await fetch(`${sbUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(userObj.id)}`, {
-                        method: 'PATCH',
-                        signal: supabaseTimeoutSignal(2500),
-                        headers: {
-                            'apikey': sbServerKey,
-                            'Authorization': `Bearer ${profileAuthBearer}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            full_name: userObj.full_name,
-                            phone: userObj.phone,
-                            password_hash: userObj.password_hash,
-                            metadata: {
-                                store_url: userObj.store_url,
-                                trial_active: userObj.trial_active
-                            },
-                            updated_at: new Date().toISOString()
-                        })
-                    });
-                } catch (_) {}
-            }
+            // Persist extra metadata + password_hash on public.profiles via secure RPC (works under strict RLS)
+            await persistFullProfileToSupabase(cleanEmail, {
+                full_name: userObj.full_name,
+                phone: userObj.phone,
+                password_hash: userObj.password_hash,
+                metadata: {
+                    store_url: userObj.store_url,
+                    trial_active: userObj.trial_active
+                }
+            }, sbAccessToken);
 
             const token = safeSignJwt({
                 sub: userObj.id,
@@ -427,39 +620,69 @@ module.exports = async function handler(req, res) {
                 full_name: userObj.full_name
             });
 
-            return sendJson(201, {
+            const respPayload = {
                 access_token: token,
                 token_type: 'bearer',
                 expires_in_minutes: 10080,
-                user: {
-                    id: userObj.id,
-                    email: userObj.email,
-                    full_name: userObj.full_name,
-                    role: userObj.role,
-                    trial_active: userObj.trial_active,
-                    phone: userObj.phone,
-                    store_url: userObj.store_url
-                }
-            });
+                user: sanitizePublicUser(userObj)
+            };
+            if (sbAccessToken && sbRefreshToken) {
+                respPayload.sb_session = {
+                    access_token: sbAccessToken,
+                    refresh_token: sbRefreshToken
+                };
+            }
+            return sendJson(201, respPayload);
         }
 
         // -------------------------------------------------------------
-        // 2. USER LOGIN
+        // 2. USER LOGIN (SUPPORTS EMAIL OR WHATSAPP PHONE NUMBER)
         // -------------------------------------------------------------
         if (action === 'login' && req.method === 'POST') {
-            const { email, password } = body;
-            if (!email || !password) {
-                return sendJson(400, { error: 'Email and password are required.' });
+            const rawIdentifier = String(body.email || body.identifier || body.phone || '').trim();
+            const password = body.password;
+            if (!rawIdentifier || !password) {
+                return sendJson(400, { error: 'Email or phone number and password are required.' });
             }
 
-            const cleanEmail = String(email).trim().toLowerCase();
-            const isAdmin = isAdminEmail(cleanEmail);
+            let cleanEmail = rawIdentifier.toLowerCase();
+            let resolvedProfileFromPhone = null;
 
+            // If user typed a phone number instead of an email, resolve their email securely
+            if (!cleanEmail.includes('@')) {
+                const inputDigits = rawIdentifier.replace(/\D/g, '');
+                const inputLast10 = inputDigits.length >= 10 ? inputDigits.slice(-10) : inputDigits;
+                if (inputDigits.length < 7) {
+                    return sendJson(401, { error: 'Invalid email, phone number, or password.' });
+                }
+
+                // Check in-memory store first
+                for (const [, storedUser] of USER_STORE.entries()) {
+                    const uDigits = String(storedUser.phone || '').replace(/\D/g, '');
+                    if (uDigits && (uDigits === inputDigits || (inputLast10.length === 10 && uDigits.endsWith(inputLast10)))) {
+                        cleanEmail = storedUser.email;
+                        break;
+                    }
+                }
+
+                // Fallback to Supabase phone-lookup RPC
+                if (!cleanEmail.includes('@')) {
+                    resolvedProfileFromPhone = await fetchProfileByPhoneFromSupabase(rawIdentifier);
+                    if (resolvedProfileFromPhone && resolvedProfileFromPhone.email) {
+                        cleanEmail = String(resolvedProfileFromPhone.email).trim().toLowerCase();
+                    } else {
+                        return sendJson(401, { error: 'No account found with that phone number. Please sign up or use your email.' });
+                    }
+                }
+            }
+
+            const isAdmin = isAdminEmail(cleanEmail);
             let user = USER_STORE.get(cleanEmail);
             let verifiedLocally = false;
+            let sbAccessToken = null;
+            let sbRefreshToken = null;
 
             if (user && user.password_hash) {
-                // Verify password against stored hash with auto-migration
                 const { verified, needsRehash } = verifyPassword(password, user.password_hash);
                 if (verified) {
                     verifiedLocally = true;
@@ -473,9 +696,10 @@ module.exports = async function handler(req, res) {
                 }
             }
 
-            if (!verifiedLocally) {
-                const { url: sbUrl, anonKey: sbAnonKey, serverKey: sbServerKey } = getSupabaseServerConfig();
-                // Check Supabase Auth for valid credentials
+            const { url: sbUrl, anonKey: sbAnonKey } = getSupabaseServerConfig();
+
+            // Always try Supabase Auth sign-in when not yet verified (or to obtain a live sb_session for phone logins)
+            if (!verifiedLocally || !rawIdentifier.includes('@')) {
                 let authenticatedViaSupabase = false;
                 try {
                     const sbAuthResp = await fetch(`${sbUrl}/auth/v1/token?grant_type=password`, {
@@ -485,63 +709,53 @@ module.exports = async function handler(req, res) {
                             'Content-Type': 'application/json'
                         },
                         body: JSON.stringify({ email: cleanEmail, password: password }),
-                        signal: supabaseTimeoutSignal(2500)
+                        signal: supabaseTimeoutSignal(3000)
                     });
                     if (sbAuthResp.ok) {
                         const sbData = await sbAuthResp.json();
                         authenticatedViaSupabase = true;
+                        sbAccessToken = sbData.access_token || null;
+                        sbRefreshToken = sbData.refresh_token || null;
+                        const profRow = resolvedProfileFromPhone || await fetchProfileFromSupabase(cleanEmail);
+                        const hydrated = profRow ? hydrateUserFromProfile(profRow, cleanEmail) : {};
                         user = {
-                            id: sbData.user?.id || `usr_${Date.now()}`,
+                            id: sbData.user?.id || hydrated.id || `usr_${Date.now()}`,
                             email: cleanEmail,
-                            full_name: sbData.user?.user_metadata?.full_name || cleanEmail.split('@')[0],
-                            role: isAdmin ? 'admin' : 'client',
+                            full_name: hydrated.full_name || sbData.user?.user_metadata?.full_name || cleanEmail.split('@')[0],
+                            role: isAdmin ? 'admin' : (hydrated.role || 'client'),
                             trial_active: sbData.user?.user_metadata?.trial_active !== undefined ? sbData.user.user_metadata.trial_active : !isAdmin,
                             password_hash: hashPasswordScrypt(password),
-                            phone: sbData.user?.user_metadata?.phone || sbData.user?.phone || '',
-                            store_url: sbData.user?.user_metadata?.store_url || '',
+                            phone: hydrated.phone || sbData.user?.user_metadata?.phone || sbData.user?.phone || '',
+                            whatsapp_support: hydrated.whatsapp_support || hydrated.phone || sbData.user?.user_metadata?.phone || '',
+                            store_url: hydrated.store_url || sbData.user?.user_metadata?.store_url || '',
+                            business_name: hydrated.business_name || '',
+                            category_niche: hydrated.category_niche || 'Apparel & Fashion',
+                            gstin_udyam: hydrated.gstin_udyam || '',
+                            merchant_upi_id: hydrated.merchant_upi_id || '',
+                            pickup_address: hydrated.pickup_address || '',
+                            delivery_radius_km: hydrated.delivery_radius_km || 15,
                             created_at: sbData.user?.created_at || new Date().toISOString()
                         };
                         USER_STORE.set(cleanEmail, user);
                     }
                 } catch (_) {}
 
-                // Check Supabase profiles table if needed (uses service role key on server)
-                if (!authenticatedViaSupabase) {
+                // Fallback to Supabase profiles table password_hash via secure RPC
+                if (!verifiedLocally && !authenticatedViaSupabase) {
                     let profileMatched = false;
-                    try {
-                        const profResp = await fetch(`${sbUrl}/rest/v1/profiles?email=eq.${encodeURIComponent(cleanEmail)}&select=*&limit=1`, {
-                            headers: {
-                                'apikey': sbServerKey,
-                                'Authorization': `Bearer ${sbServerKey}`
-                            },
-                            signal: supabaseTimeoutSignal(2500)
-                        });
-                        if (profResp.ok) {
-                            const profs = await profResp.json();
-                            if (profs && profs.length > 0) {
-                                const prof = profs[0];
-                                if (prof.password_hash) {
-                                    const { verified } = verifyPassword(password, prof.password_hash);
-                                    if (!verified) {
-                                        return sendJson(401, { error: 'Invalid email or password.' });
-                                    }
-                                    profileMatched = true;
-                                    user = {
-                                        id: prof.id || `usr_${Date.now()}`,
-                                        email: cleanEmail,
-                                        full_name: prof.full_name || cleanEmail.split('@')[0],
-                                        role: prof.role || (isAdmin ? 'admin' : 'client'),
-                                        trial_active: prof.metadata?.trial_active !== undefined ? prof.metadata.trial_active : !isAdmin,
-                                        password_hash: hashPasswordScrypt(password),
-                                        phone: prof.phone || '',
-                                        store_url: prof.metadata?.store_url || '',
-                                        created_at: prof.created_at || new Date().toISOString()
-                                    };
-                                    USER_STORE.set(cleanEmail, user);
-                                }
-                            }
+                    const prof = resolvedProfileFromPhone || await fetchProfileFromSupabase(cleanEmail);
+                    if (prof && prof.password_hash) {
+                        const { verified } = verifyPassword(password, prof.password_hash);
+                        if (!verified) {
+                            return sendJson(401, { error: 'Invalid email or password.' });
                         }
-                    } catch (_) {}
+                        profileMatched = true;
+                        user = {
+                            ...hydrateUserFromProfile(prof, cleanEmail),
+                            password_hash: hashPasswordScrypt(password)
+                        };
+                        USER_STORE.set(cleanEmail, user);
+                    }
 
                     if (!profileMatched) {
                         return sendJson(401, { error: 'Invalid email or password.' });
@@ -556,24 +770,97 @@ module.exports = async function handler(req, res) {
                 full_name: user.full_name
             });
 
+            const loginResp = {
+                access_token: token,
+                token_type: 'bearer',
+                expires_in_minutes: 10080,
+                user: sanitizePublicUser(user)
+            };
+            if (sbAccessToken && sbRefreshToken) {
+                loginResp.sb_session = {
+                    access_token: sbAccessToken,
+                    refresh_token: sbRefreshToken
+                };
+            }
+            return sendJson(200, loginResp);
+        }
+
+        // -------------------------------------------------------------
+        // 2B. VERIFIED SUPABASE SESSION -> BACKEND JWT EXCHANGE (GOOGLE OAUTH)
+        // -------------------------------------------------------------
+        if (action === 'supabase-session' && req.method === 'POST') {
+            const authHeader = req.headers?.authorization || req.headers?.Authorization || '';
+            const bearer = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+            const sbAccessToken = bearer || (body.access_token ? String(body.access_token).trim() : '');
+
+            if (!sbAccessToken) {
+                return sendJson(401, { error: 'Verified Supabase access token is required.' });
+            }
+
+            const { url: sbUrl, anonKey: sbAnonKey } = getSupabaseServerConfig();
+            let sbUser = null;
+            try {
+                const verifyResp = await fetch(`${sbUrl}/auth/v1/user`, {
+                    headers: {
+                        'apikey': sbAnonKey,
+                        'Authorization': `Bearer ${sbAccessToken}`
+                    },
+                    signal: supabaseTimeoutSignal(3500)
+                });
+                if (!verifyResp.ok) {
+                    return sendJson(401, { error: 'Invalid or expired Supabase session token.' });
+                }
+                sbUser = await verifyResp.json();
+            } catch (err) {
+                return sendJson(502, { error: 'Unable to verify Supabase session: ' + err.message });
+            }
+
+            const cleanEmail = String(sbUser?.email || '').trim().toLowerCase();
+            if (!cleanEmail) {
+                return sendJson(401, { error: 'Verified session does not contain an email address.' });
+            }
+
+            const isAdmin = isAdminEmail(cleanEmail);
+            const profRow = await fetchProfileFromSupabase(cleanEmail);
+            const hydrated = profRow ? hydrateUserFromProfile(profRow, cleanEmail) : {};
+            const mergedUser = {
+                id: sbUser.id || hydrated.id || `usr_${Date.now()}`,
+                email: cleanEmail,
+                full_name: hydrated.full_name || sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || cleanEmail.split('@')[0],
+                avatar_url: sbUser.user_metadata?.avatar_url || sbUser.user_metadata?.picture || hydrated.avatar_url || '',
+                role: isAdmin ? 'admin' : (hydrated.role || 'client'),
+                trial_active: hydrated.trial_active !== undefined ? hydrated.trial_active : !isAdmin,
+                phone: hydrated.phone || sbUser.user_metadata?.phone || sbUser.phone || '',
+                whatsapp_support: hydrated.whatsapp_support || hydrated.phone || sbUser.user_metadata?.phone || '',
+                store_url: hydrated.store_url || sbUser.user_metadata?.store_url || '',
+                business_name: hydrated.business_name || '',
+                category_niche: hydrated.category_niche || 'Apparel & Fashion',
+                gstin_udyam: hydrated.gstin_udyam || '',
+                merchant_upi_id: hydrated.merchant_upi_id || '',
+                pickup_address: hydrated.pickup_address || '',
+                delivery_radius_km: hydrated.delivery_radius_km || 15,
+                created_at: sbUser.created_at || hydrated.created_at || new Date().toISOString()
+            };
+
+            USER_STORE.set(cleanEmail, { ...(USER_STORE.get(cleanEmail) || {}), ...mergedUser });
+
+            const token = safeSignJwt({
+                sub: mergedUser.id,
+                email: mergedUser.email,
+                role: mergedUser.role,
+                full_name: mergedUser.full_name
+            });
+
             return sendJson(200, {
                 access_token: token,
                 token_type: 'bearer',
                 expires_in_minutes: 10080,
-                user: {
-                    id: user.id,
-                    email: user.email,
-                    full_name: user.full_name,
-                    role: user.role,
-                    trial_active: user.trial_active,
-                    phone: user.phone || '',
-                    store_url: user.store_url || ''
-                }
+                user: sanitizePublicUser(mergedUser)
             });
         }
 
         // -------------------------------------------------------------
-        // 3. ME (ACTIVE USER PROFILE)
+        // 3. ME (ACTIVE USER PROFILE — COLD-START HYDRATED)
         // -------------------------------------------------------------
         if (action === 'me' || (action === '' && req.method === 'GET')) {
             const authHeader = req.headers?.authorization || req.headers?.Authorization || '';
@@ -584,23 +871,26 @@ module.exports = async function handler(req, res) {
                 return sendJson(401, { error: 'Invalid or expired authentication token.' });
             }
 
-            const user = USER_STORE.get(payload.email) || {
-                id: payload.sub,
-                email: payload.email,
-                full_name: payload.full_name || payload.email.split('@')[0],
-                role: payload.role || 'client',
-                trial_active: payload.role !== 'admin'
-            };
+            let user = USER_STORE.get(payload.email);
+            if (!user) {
+                const prof = await fetchProfileFromSupabase(payload.email);
+                if (prof) {
+                    user = hydrateUserFromProfile(prof, payload.email);
+                    USER_STORE.set(payload.email, user);
+                } else {
+                    user = {
+                        id: payload.sub,
+                        email: payload.email,
+                        full_name: payload.full_name || payload.email.split('@')[0],
+                        role: payload.role || 'client',
+                        trial_active: payload.role !== 'admin',
+                        phone: '',
+                        store_url: ''
+                    };
+                }
+            }
 
-            return sendJson(200, {
-                id: user.id,
-                email: user.email,
-                full_name: user.full_name,
-                role: user.role,
-                trial_active: user.trial_active,
-                phone: user.phone || '',
-                store_url: user.store_url || ''
-            });
+            return sendJson(200, sanitizePublicUser(user));
         }
 
         // -------------------------------------------------------------
@@ -793,7 +1083,11 @@ module.exports = async function handler(req, res) {
             const token = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : null;
             const payload = verifyJwt(token);
 
-            const { email, full_name, phone, store_url, gstin, upi_id } = body;
+            const {
+                email, full_name, phone, whatsapp_support, store_url,
+                gstin, gstin_udyam, upi_id, merchant_upi_id,
+                business_name, category_niche, pickup_address, delivery_radius_km
+            } = body;
             const cleanEmail = String(email || (payload && payload.email) || '').trim().toLowerCase();
             if (!cleanEmail) {
                 return sendJson(400, { error: 'Email or valid authentication token is required.' });
@@ -809,60 +1103,48 @@ module.exports = async function handler(req, res) {
 
             let user = USER_STORE.get(cleanEmail) || { email: cleanEmail };
 
-            if (full_name) user.full_name = full_name;
-            if (phone) user.phone = phone;
-            if (store_url) user.store_url = store_url;
-            if (gstin) user.gstin = gstin;
-            if (upi_id) user.upi_id = upi_id;
+            if (full_name !== undefined && full_name) user.full_name = String(full_name).trim();
+            if (phone !== undefined && phone) user.phone = String(phone).trim();
+            if (whatsapp_support !== undefined && whatsapp_support) {
+                user.whatsapp_support = String(whatsapp_support).trim();
+                if (!user.phone) user.phone = user.whatsapp_support;
+            }
+            if (store_url !== undefined) user.store_url = String(store_url).trim();
+            const resolvedGstin = gstin_udyam || gstin;
+            if (resolvedGstin !== undefined && resolvedGstin) {
+                user.gstin = String(resolvedGstin).trim();
+                user.gstin_udyam = user.gstin;
+            }
+            const resolvedUpi = merchant_upi_id || upi_id;
+            if (resolvedUpi !== undefined && resolvedUpi) {
+                user.upi_id = String(resolvedUpi).trim();
+                user.merchant_upi_id = user.upi_id;
+            }
+            if (business_name !== undefined) user.business_name = String(business_name).trim();
+            if (category_niche !== undefined) user.category_niche = String(category_niche).trim();
+            if (pickup_address !== undefined) user.pickup_address = String(pickup_address).trim();
+            if (delivery_radius_km !== undefined) user.delivery_radius_km = parseInt(delivery_radius_km, 10) || 15;
 
             USER_STORE.set(cleanEmail, user);
 
             // Persist to Supabase profiles table using server-secret RPC or service_role
-            const { url: sbProfileUrl, serverKey: sbProfileKey, internalSecret: sbProfSecret, hasServiceRole: sbProfHasSR } = getSupabaseServerConfig();
-            try {
-                if (!sbProfHasSR && sbProfSecret) {
-                    await fetch(`${sbProfileUrl}/rest/v1/rpc/fc_server_update_profile`, {
-                        method: 'POST',
-                        signal: supabaseTimeoutSignal(2500),
-                        headers: {
-                            'apikey': sbProfileKey,
-                            'Authorization': `Bearer ${sbProfileKey}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            p_server_secret: sbProfSecret,
-                            p_email: cleanEmail,
-                            p_full_name: user.full_name || null,
-                            p_phone: user.phone || null,
-                            p_gstin: user.gstin || null,
-                            p_upi_id: user.upi_id || null,
-                            p_metadata: { store_url: user.store_url || '', trial_active: user.trial_active !== false }
-                        })
-                    });
-                } else {
-                    await fetch(`${sbProfileUrl}/rest/v1/profiles?email=eq.${encodeURIComponent(cleanEmail)}`, {
-                        method: 'PATCH',
-                        signal: supabaseTimeoutSignal(2500),
-                        headers: {
-                            'apikey': sbProfileKey,
-                            'Authorization': `Bearer ${sbProfileKey}`,
-                            'Content-Type': 'application/json',
-                            'Prefer': 'return=representation'
-                        },
-                        body: JSON.stringify({
-                            full_name: user.full_name,
-                            phone: user.phone,
-                            gstin_udyam: user.gstin,
-                            merchant_upi_id: user.upi_id,
-                            metadata: { store_url: user.store_url || '', trial_active: user.trial_active !== false },
-                            updated_at: new Date().toISOString()
-                        })
-                    });
+            await persistFullProfileToSupabase(cleanEmail, {
+                full_name: user.full_name || null,
+                phone: user.phone || user.whatsapp_support || null,
+                gstin_udyam: user.gstin_udyam || user.gstin || null,
+                merchant_upi_id: user.merchant_upi_id || user.upi_id || null,
+                metadata: {
+                    store_url: user.store_url || '',
+                    business_name: user.business_name || '',
+                    category_niche: user.category_niche || 'Apparel & Fashion',
+                    pickup_address: user.pickup_address || '',
+                    delivery_radius_km: user.delivery_radius_km || 15,
+                    whatsapp_support: user.whatsapp_support || user.phone || '',
+                    trial_active: user.trial_active !== false
                 }
-            } catch (_) {}
+            });
 
-            const { password_hash: _omit, ...safeUser } = user;
-            return sendJson(200, { success: true, user: safeUser });
+            return sendJson(200, { success: true, user: sanitizePublicUser(user) });
         }
 
         // -------------------------------------------------------------

@@ -158,9 +158,45 @@
     }
 
 
+    function openAuthModal(tab) {
+        if (window.FC_AUTH_MODAL && typeof window.FC_AUTH_MODAL.openAuthModal === 'function') {
+            return window.FC_AUTH_MODAL.openAuthModal(tab);
+        }
+    }
+
+    // Exchange a verified Supabase OAuth/Password access_token for a signed backend JWT (fc_backend_token)
+    async function exchangeSupabaseForBackendToken(sbAccessToken) {
+        if (!sbAccessToken || typeof fetch !== 'function') return null;
+        try {
+            const apiBase = getApiBase();
+            const resp = await fetch(`${apiBase}/api/v1/auth/supabase-session`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${sbAccessToken}`
+                },
+                body: JSON.stringify({ access_token: sbAccessToken })
+            });
+            if (resp.ok) {
+                const data = await resp.json().catch(() => ({}));
+                if (data.access_token) {
+                    localStorage.setItem('fc_backend_token', data.access_token);
+                }
+                if (data.user) {
+                    currentProfile = { ...(currentProfile || {}), ...data.user };
+                    localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                }
+                return data;
+            }
+        } catch (err) {
+            console.warn('[Auth Backend Session Exchange Notice]:', err);
+        }
+        return null;
+    }
+
     async function completeGoogleEmailSignIn(email, phone = '') {
         closeGoogleEmailModal();
-        showAuthToast('Unverified email authentication is disabled. Please sign in with your password.', 'notice');
+        showAuthToast('Unverified email authentication is disabled. Please sign in with Google or your password.', 'notice');
         openAuthModal('signin');
         return { success: false, error: 'Unverified email authentication is disabled.' };
     }
@@ -168,24 +204,28 @@
     // 4. SIGN IN WITH GOOGLE (OFFICIAL SUPABASE PKCE OAUTH)
     async function signInWithGoogle(context = 'signin') {
         try {
-            const redirectUrl = window.location.origin + window.location.pathname;
+            const cleanPath = window.location.pathname === '/404.html' ? '/index.html' : window.location.pathname;
+            const redirectUrl = window.location.origin + cleanPath;
             console.log('[Auth] Initiating Google Sign-In with redirect to:', redirectUrl);
 
             const { data, error } = await client.auth.signInWithOAuth({
                 provider: 'google',
                 options: {
-                    redirectTo: redirectUrl
+                    redirectTo: redirectUrl,
+                    queryParams: {
+                        prompt: 'select_account'
+                    }
                 }
             });
 
             if (error) {
                 console.warn('[Google OAuth Notice]:', error.message);
-                showAuthToast('Google Sign-In is currently unavailable. Please sign in with your email and password.', 'notice');
+                showAuthToast('Google Sign-In could not be started. Please sign in with your email and password.', 'notice');
                 openAuthModal('signin');
             }
         } catch (err) {
             console.warn('[Google OAuth Catch]:', err);
-            showAuthToast('Google Sign-In is currently unavailable. Please sign in with your email and password.', 'notice');
+            showAuthToast('Google Sign-In could not be started. Please sign in with your email and password.', 'notice');
             openAuthModal('signin');
         }
     }
@@ -518,11 +558,12 @@
         }
     }
 
-    // Comprehensive OAuth Callback & PKCE Code Exchange Handler
+    // Comprehensive OAuth Callback & PKCE Code Exchange Handler (Race-Safe)
     async function handleOAuthCallback() {
-        const params = new URLSearchParams(window.location.search);
+        if (typeof URLSearchParams === 'undefined' || !window.location) return;
+        const params = new URLSearchParams(window.location.search || '');
         const code = params.get('code');
-        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
         const hasHashToken = hashParams.has('access_token');
         const err = params.get('error') || hashParams.get('error');
         const errDesc = params.get('error_description') || hashParams.get('error_description');
@@ -532,32 +573,47 @@
             console.warn('[Auth OAuth Callback Error]:', err, errDesc);
             window.history.replaceState({}, document.title, window.location.pathname);
             setTimeout(() => {
-                showAuthToast('Google sign-in not completed. Please continue below:', 'info');
-                openGoogleEmailModal();
-            }, 300);
+                showAuthToast('Google sign-in was cancelled or could not be completed. Please try again or use Email & Password.', 'notice');
+                openAuthModal('signin');
+            }, 250);
             return;
         }
 
-        // PKCE Flow: Exchange authorization code for authenticated session
+        // PKCE Flow: Wait for SDK auto-exchange (detectSessionInUrl: true) before manual fallback
         if (code) {
-            console.log('[Auth PKCE] Exchanging code for user session...');
+            console.log('[Auth PKCE] Processing Google OAuth callback...');
             showAuthToast('🔐 Finalizing Google Authentication...', 'info');
 
             try {
-                let res = null;
-                if (typeof client.auth.exchangeCodeForSession === 'function') {
-                    res = await client.auth.exchangeCodeForSession(code);
-                } else {
-                    res = await client.auth.getSession();
+                let session = null;
+                let user = null;
+
+                // Give @supabase/supabase-js detectSessionInUrl a moment to complete auto-exchange
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    const sessRes = await client.auth.getSession();
+                    if (sessRes?.data?.session?.user) {
+                        session = sessRes.data.session;
+                        user = session.user;
+                        break;
+                    }
+                    await new Promise((r) => setTimeout(r, 180));
                 }
 
-                if (res?.error) {
-                    console.warn('[Auth PKCE Error]:', res.error.message);
+                // Only call manual exchangeCodeForSession if SDK did not already consume the one-time code
+                if (!user && typeof client.auth.exchangeCodeForSession === 'function') {
+                    const exRes = await client.auth.exchangeCodeForSession(code);
+                    if (exRes?.error) {
+                        console.warn('[Auth PKCE Exchange Notice]:', exRes.error.message);
+                    }
+                    session = exRes?.data?.session || null;
+                    user = session?.user || exRes?.data?.user || null;
                 }
 
-                const user = res?.data?.session?.user || res?.data?.user;
                 if (user) {
                     currentUser = user;
+                    if (session?.access_token) {
+                        await exchangeSupabaseForBackendToken(session.access_token);
+                    }
                     await loadUserProfile(currentUser);
                     localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                     if (currentProfile) {
@@ -573,9 +629,14 @@
                     }));
 
                     checkMandatoryPhoneRequirement();
+                } else {
+                    showAuthToast('Google session could not be finalized. Please click Continue with Google again.', 'notice');
+                    openAuthModal('signin');
                 }
-            } catch (err) {
-                console.error('[Auth PKCE Exception]:', err);
+            } catch (exErr) {
+                console.error('[Auth PKCE Exception]:', exErr);
+                showAuthToast('Google authentication interrupted. Please try again.', 'notice');
+                openAuthModal('signin');
             } finally {
                 // Remove ?code= from the address bar for clean user experience
                 window.history.replaceState({}, document.title, window.location.pathname);
@@ -590,6 +651,9 @@
                 const { data } = await client.auth.getSession();
                 if (data?.session?.user) {
                     currentUser = data.session.user;
+                    if (data.session.access_token) {
+                        await exchangeSupabaseForBackendToken(data.session.access_token);
+                    }
                     await loadUserProfile(currentUser);
                     localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                     if (currentProfile) {
@@ -607,45 +671,75 @@
                     checkMandatoryPhoneRequirement();
                 }
                 window.history.replaceState({}, document.title, window.location.pathname);
-            }, 500);
+            }, 350);
         }
     }
 
-    // 9. INITIALIZE ON DOM READY
-    document.addEventListener('DOMContentLoaded', async () => {
-        injectAuthModal();
+    // 9. INITIALIZE ON DOM READY (SAFE EVEN IF LOADED AFTER DOMCONTENTLOADED)
+    let authInitialized = false;
+    async function initAuthSystem() {
+        if (authInitialized) return;
+        authInitialized = true;
+
+        if (typeof document !== 'undefined' && document.body && typeof document.body.insertAdjacentHTML === 'function') {
+            injectAuthModal();
+        }
         setupTrialClickInterceptors();
 
-        // Restore saved session if active
+        // Restore saved session immediately before any async network call
         const savedUser = localStorage.getItem('fc_session_user');
         const savedProfile = localStorage.getItem('fc_session_profile');
         if (savedUser && !currentUser) {
             try {
                 currentUser = JSON.parse(savedUser);
                 currentProfile = savedProfile ? JSON.parse(savedProfile) : null;
-                syncNavbarUI();
-                checkMandatoryPhoneRequirement();
             } catch (e) {}
+        }
+
+        // Render navbar auth slot immediately in 0ms (never blank on slow networks)
+        syncNavbarUI();
+
+        if (currentUser) {
+            checkMandatoryPhoneRequirement();
+            // Refresh profile silently if backend token exists
+            const bToken = localStorage.getItem('fc_backend_token');
+            if (bToken && typeof fetch === 'function') {
+                fetch(`${getApiBase()}/api/v1/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${bToken}` }
+                }).then(async (r) => {
+                    if (r.ok) {
+                        const meData = await r.json().catch(() => null);
+                        if (meData && meData.email) {
+                            currentProfile = { ...(currentProfile || {}), ...meData };
+                            localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                            syncNavbarUI();
+                        }
+                    } else if (r.status === 401) {
+                        localStorage.removeItem('fc_backend_token');
+                    }
+                }).catch(() => {});
+            }
         }
 
         // Handle OAuth Callback (PKCE code exchange / token hash)
         await handleOAuthCallback();
 
-        // Check active session from Supabase client if not yet loaded
-        if (!currentUser) {
-            try {
-                const { data } = await client.auth.getSession();
-                if (data?.session?.user) {
-                    currentUser = data.session.user;
-                    await loadUserProfile(currentUser);
-                    localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
-                    if (currentProfile) {
-                        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
-                    }
-                    syncNavbarUI();
+        // Check active session from Supabase client
+        try {
+            const { data } = await client.auth.getSession();
+            if (data?.session?.user) {
+                currentUser = data.session.user;
+                if (data.session.access_token && !localStorage.getItem('fc_backend_token')) {
+                    await exchangeSupabaseForBackendToken(data.session.access_token);
                 }
-            } catch (e) {}
-        }
+                await loadUserProfile(currentUser);
+                localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
+                if (currentProfile) {
+                    localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                }
+                syncNavbarUI();
+            }
+        } catch (e) {}
 
         // Check URL recovery hash or search param
         const urlHash = window.location.hash || '';
@@ -665,15 +759,31 @@
             }, 100);
         }
 
-        client.auth.onAuthStateChange(async (event, session) => {
-            if (event === 'SIGNED_OUT' || !session) {
+        if (client && client.auth && typeof client.auth.onAuthStateChange === 'function') {
+            client.auth.onAuthStateChange(async (event, session) => {
+            if (event === 'SIGNED_OUT') {
                 currentUser = null;
                 currentProfile = null;
-                if (activeTab === 'profile') {
+                localStorage.removeItem('fc_session_user');
+                localStorage.removeItem('fc_session_profile');
+                localStorage.removeItem('fc_backend_token');
+                if (activeTab === 'profile' || activeTab === 'security') {
                     switchTab('signin');
+                }
+            } else if (!session) {
+                // Keep valid backend JWT session intact when Supabase has no local OAuth session on INITIAL_SESSION
+                if (!localStorage.getItem('fc_backend_token')) {
+                    currentUser = null;
+                    currentProfile = null;
+                    if (activeTab === 'profile') {
+                        switchTab('signin');
+                    }
                 }
             } else {
                 currentUser = session.user;
+                if (session.access_token && !localStorage.getItem('fc_backend_token')) {
+                    await exchangeSupabaseForBackendToken(session.access_token);
+                }
                 await loadUserProfile(currentUser);
                 localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                 if (currentProfile) {
@@ -697,8 +807,17 @@
             if (currentUser) {
                 checkMandatoryPhoneRequirement();
             }
-        });
-    });
+            });
+        }
+    }
+
+    if (typeof document !== 'undefined') {
+        if (document.readyState === 'interactive' || document.readyState === 'complete') {
+            initAuthSystem();
+        } else if (typeof document.addEventListener === 'function') {
+            document.addEventListener('DOMContentLoaded', initAuthSystem);
+        }
+    }
 
     async function signInWithPassword(emailOrCreds, maybePassword) {
         let email, password;

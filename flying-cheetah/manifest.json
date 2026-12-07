@@ -1,0 +1,24 @@
+{
+  "name": "Flying Cheetah Labs — Autonomous AI Commerce",
+  "short_name": "Flying Cheetah",
+  "description": "Autonomous WhatsApp Commerce, AI Voice Calling, Performance Marketing & High-Speed Web Engineering Platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FF6838",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "images/user_official_real_logo_transparent.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "images/flying_cheetah_logo_one_tail.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

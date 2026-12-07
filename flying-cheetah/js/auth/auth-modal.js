@@ -182,16 +182,16 @@
         if (document.getElementById('fcAuthModal')) return;
 
         const modalHtml = `
-        <div id="fcAuthModal" role="dialog" aria-modal="true" aria-label="Flying Cheetah Account Access" class="fixed inset-0 z-[110] flex items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4 overflow-y-auto">
-            <div id="fcAuthModalCard" class="relative w-full max-w-xl bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-2xl transform scale-95 transition-all duration-300 my-8">
+        <div id="fcAuthModal" role="dialog" aria-modal="true" aria-label="Flying Cheetah Account Access" class="fixed inset-0 z-[220] flex items-start sm:items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-3 sm:p-4 overflow-y-auto">
+            <div id="fcAuthModalCard" class="relative w-full max-w-xl bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-2xl transform scale-95 transition-all duration-300 my-auto max-h-[92dvh] overflow-y-auto">
                 
                 <!-- Close Button -->
-                <button type="button" id="fcAuthCloseBtn" class="absolute top-5 right-5 text-slate-500 hover:text-slate-700 w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 transition z-10" aria-label="Close modal">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+                <button type="button" id="fcAuthCloseBtn" class="absolute top-4 right-4 sm:top-5 sm:right-5 text-slate-500 hover:text-slate-800 w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 transition z-10 cursor-pointer" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
                 </button>
 
                 <!-- TAB SWITCHER -->
-                <div class="flex p-1 rounded-2xl bg-slate-100 mb-6 text-xs font-bold gap-1">
+                <div class="flex p-1 rounded-2xl bg-slate-100 mb-5 mr-10 text-xs font-bold gap-1">
                     <button id="fcTabBtnTrial" type="button" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 bg-white text-bikDark shadow-sm font-black">
                         <i class="fa-solid fa-sparkles text-bikOrange text-[11px]"></i>
                         <span>Free Trial</span>
@@ -1552,11 +1552,26 @@
         if (trialPassInput) trialPassInput.addEventListener('input', updatePasswordUI);
         if (trialConfirmInput) trialConfirmInput.addEventListener('input', updatePasswordUI);
 
-        // Modal Controls
+        // Modal Controls + WCAG 2.2 Escape Key Handling
         if (closeBtn) closeBtn.addEventListener('click', closeAuthModal);
         if (modal) {
             modal.addEventListener('click', (e) => {
                 if (e.target === modal) closeAuthModal();
+            });
+        }
+        if (!window._fcAuthEscBound) {
+            window._fcAuthEscBound = true;
+            document.addEventListener('keydown', (e) => {
+                if (e.key !== 'Escape') return;
+                const fpModal = document.getElementById('fcForgotPasswordModal');
+                if (fpModal && !fpModal.classList.contains('pointer-events-none')) {
+                    closeForgotPasswordModal();
+                    return;
+                }
+                const authM = document.getElementById('fcAuthModal');
+                if (authM && !authM.classList.contains('pointer-events-none')) {
+                    closeAuthModal();
+                }
             });
         }
 
@@ -2259,14 +2274,17 @@
                 submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Activating 14-Day Trial...</span>`;
 
                 try {
-                    // 1. Call Backend API first to enforce 1-Account = 1-Email & 1-Phone uniqueness
+                    // 1. Call Backend API first to enforce 1-Account = 1-Email & 1-Phone uniqueness and create Supabase account
                     const apiBase = getApiBase();
                     let backendUserData = null;
+                    let backendSbSession = null;
+                    let backendRegistered = false;
                     try {
                         const bResp = await fetch(`${apiBase}/api/v1/auth/register-trial`, {
                             method: 'POST',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({
+                                name,
                                 full_name: name,
                                 email,
                                 phone,
@@ -2276,10 +2294,10 @@
                         });
                         const bData = await bResp.json().catch(() => ({}));
                         if (!bResp.ok) {
-                            const errMsg = (bData && (bData.detail || bData.message)) || 'Registration failed. Please check your details.';
+                            const errMsg = (bData && (bData.error || bData.detail || bData.message)) || 'Registration failed. Please check your details.';
                             showAuthToast(errMsg, 'error');
-                            // If account or phone already exists, automatically switch to Sign In tab
-                            if (bResp.status === 400 || bResp.status === 409 || errMsg.toLowerCase().includes('already')) {
+                            // Only switch to Sign In tab if account or phone already exists (409 Conflict)
+                            if (bResp.status === 409 || errMsg.toLowerCase().includes('already')) {
                                 switchTab('signin');
                                 const signInEmail = document.getElementById('fcSignInEmail');
                                 if (signInEmail) signInEmail.value = email;
@@ -2290,44 +2308,55 @@
                             submitBtn.innerHTML = originalContent;
                             return;
                         }
+                        backendRegistered = true;
                         if (bData.access_token) {
                             localStorage.setItem('fc_backend_token', bData.access_token);
                         }
                         if (bData.user) {
                             backendUserData = bData.user;
                         }
+                        if (bData.sb_session && bData.sb_session.access_token && bData.sb_session.refresh_token) {
+                            backendSbSession = bData.sb_session;
+                        }
                     } catch (netErr) {
                         console.warn('[Backend Register Trial Network Notice]:', netErr);
                     }
 
                     let signUpUser = null;
-                    // Call Supabase Auth SignUp
+                    // Hydrate live Supabase browser session without triggering a duplicate signUp collision
                     try {
-                        const { data, error } = await client.auth.signUp({
-                            email,
-                            password,
-                            options: {
-                                data: {
-                                    full_name: name,
-                                    phone: phone,
-                                    store_url: storeUrl,
-                                    trial_active: true,
-                                    trial_days_left: 14,
-                                    trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+                        if (backendSbSession && typeof client.auth.setSession === 'function') {
+                            const { data: setSessData } = await client.auth.setSession({
+                                access_token: backendSbSession.access_token,
+                                refresh_token: backendSbSession.refresh_token
+                            });
+                            signUpUser = setSessData?.user || setSessData?.session?.user || null;
+                        } else if (backendRegistered && typeof client.auth.signInWithPassword === 'function') {
+                            const { data: signInData } = await client.auth.signInWithPassword({ email, password });
+                            signUpUser = signInData?.user || null;
+                        } else if (typeof client.auth.signUp === 'function') {
+                            const { data, error } = await client.auth.signUp({
+                                email,
+                                password,
+                                options: {
+                                    data: {
+                                        full_name: name,
+                                        phone: phone,
+                                        store_url: storeUrl,
+                                        trial_active: true,
+                                        trial_days_left: 14,
+                                        trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+                                    }
                                 }
-                            }
-                        });
-                        if (error) {
-                            if (error.message && error.message.toLowerCase().includes('rate limit')) {
-                                console.warn('[Supabase Auth]: Free tier email confirmation rate limit reached. Proceeding with instant client activation.');
-                            } else {
+                            });
+                            if (error) {
                                 console.warn('[Supabase Auth SignUp Notice]:', error.message);
+                            } else {
+                                signUpUser = data?.user || null;
                             }
-                        } else {
-                            signUpUser = data?.user;
                         }
                     } catch (authErr) {
-                        console.warn('[Auth SignUp Notice]:', authErr);
+                        console.warn('[Auth Session Sync Notice]:', authErr);
                     }
 
                     const adminEmails = (window.FC_BACKEND.getConfig().ADMIN_EMAILS || []).map(e => e.toLowerCase());
@@ -2446,8 +2475,9 @@
                 try {
                     let backendToken = null;
                     let backendUser = null;
+                    let backendSbSession = null;
 
-                    // 1. Authenticate with backend API first (supports email or phone number)
+                    // 1. Authenticate with backend API first (supports email or WhatsApp phone number)
                     let backendErrorMsg = null;
                     try {
                         const apiBase = getApiBase();
@@ -2465,14 +2495,25 @@
                             if (bData.user) {
                                 backendUser = bData.user;
                             }
+                            if (bData.sb_session && bData.sb_session.access_token && bData.sb_session.refresh_token) {
+                                backendSbSession = bData.sb_session;
+                            }
                         } else if (bData && (bData.error || bData.detail || bData.message)) {
                             backendErrorMsg = bData.error || bData.detail || bData.message;
                         }
                     } catch (_) {}
 
-                    // 2. Authenticate with Supabase client (for email identifiers)
+                    // 2. Hydrate live Supabase browser session (via backend sb_session or direct password sign-in)
                     let sbUser = null;
-                    if (email.includes('@')) {
+                    if (backendSbSession && typeof client.auth.setSession === 'function') {
+                        try {
+                            const { data: setSessData } = await client.auth.setSession({
+                                access_token: backendSbSession.access_token,
+                                refresh_token: backendSbSession.refresh_token
+                            });
+                            sbUser = setSessData?.user || setSessData?.session?.user || null;
+                        } catch (_) {}
+                    } else if (email.includes('@')) {
                         try {
                             let res;
                             if (typeof client.auth.signInWithPassword === 'function') {
@@ -2482,6 +2523,27 @@
                             }
                             if (res?.data?.user) {
                                 sbUser = res.data.user;
+                                if (res.data.session?.access_token && !backendToken) {
+                                    // Mint backend JWT from verified Supabase session
+                                    try {
+                                        const exResp = await fetch(`${getApiBase()}/api/v1/auth/supabase-session`, {
+                                            method: 'POST',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                'Authorization': `Bearer ${res.data.session.access_token}`
+                                            },
+                                            body: JSON.stringify({ access_token: res.data.session.access_token })
+                                        });
+                                        if (exResp.ok) {
+                                            const exData = await exResp.json().catch(() => ({}));
+                                            if (exData.access_token) {
+                                                backendToken = exData.access_token;
+                                                localStorage.setItem('fc_backend_token', backendToken);
+                                            }
+                                            if (exData.user) backendUser = exData.user;
+                                        }
+                                    } catch (_) {}
+                                }
                             }
                         } catch (sbErr) {
                             console.warn('[Supabase Sign In Notice]:', sbErr);
@@ -2492,17 +2554,18 @@
                         throw new Error(backendErrorMsg || 'Invalid email, phone number, or password credentials.');
                     }
 
+                    const resolvedEmail = backendUser?.email || sbUser?.email || email;
                     currentUser = sbUser || {
                         id: backendUser?.id || ('user-' + Date.now()),
-                        email: backendUser?.email || email,
+                        email: resolvedEmail,
                         user_metadata: {
-                            full_name: backendUser?.full_name || email.split('@')[0],
+                            full_name: backendUser?.full_name || resolvedEmail.split('@')[0],
                             phone: backendUser?.phone || backendUser?.whatsapp_support || '',
                             role: backendUser?.role || 'client',
                             trial_active: true,
                             trial_days_left: 14
                         },
-                        app_metadata: { provider: 'FastAPI Backend Auth' }
+                        app_metadata: { provider: 'Flying Cheetah Backend Auth' }
                     };
 
                     if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setUser === 'function') {
@@ -2512,7 +2575,12 @@
                     await loadUserProfile(currentUser);
                     if (backendUser) {
                         currentProfile = { ...(currentProfile || {}), ...backendUser };
-                        localStorage.setItem('fc_merchant_profile', JSON.stringify(backendUser));
+                        if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setProfile === 'function') {
+                            window.FC_AUTH_CORE.setProfile(currentProfile);
+                        }
+                        if (backendUser.business_name || backendUser.pickup_address || backendUser.gstin_udyam || backendUser.merchant_upi_id) {
+                            localStorage.setItem('fc_merchant_profile', JSON.stringify({ ...backendUser, _saved: true }));
+                        }
                     }
                     localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                     if (currentProfile) {
@@ -2520,14 +2588,19 @@
                     }
 
                     syncNavbarUI();
+                    window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
+                        detail: { user: currentUser, profile: currentProfile }
+                    }));
 
                     signInForm.reset();
                     closeAuthModal();
-                    const userName = currentProfile?.full_name || currentUser?.user_metadata?.full_name || email.split('@')[0];
+                    const userName = currentProfile?.full_name || currentUser?.user_metadata?.full_name || resolvedEmail.split('@')[0];
                     showAuthToast(`👋 Welcome back, ${userName}!`);
                 } catch (err) {
                     console.error('[Sign In Error]:', err);
-                    alert(err.message || 'Sign in failed. Check your password or click Continue with Google.');
+                    showAuthToast(err.message || 'Sign in failed. Check your password or click Continue with Google.', 'error');
+                    const pwdEl = document.getElementById('fcSignInPassword');
+                    if (pwdEl) { pwdEl.focus(); pwdEl.select(); }
                 } finally {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = originalContent;
