@@ -177,34 +177,87 @@
         return Promise.resolve(null);
     }
 
+    function parseApiError(resp, data, fallbackMsg = 'Request failed. Please try again.') {
+        let msg = '';
+        if (data) {
+            if (typeof data.error === 'string' && data.error.trim()) {
+                msg = data.error.trim();
+            } else if (typeof data.detail === 'string' && data.detail.trim()) {
+                msg = data.detail.trim();
+            } else if (Array.isArray(data.detail) && data.detail.length > 0) {
+                msg = data.detail.map((d) => (d && d.msg) ? d.msg : String(d)).join('; ');
+            } else if (typeof data.message === 'string' && data.message.trim()) {
+                msg = data.message.trim();
+            }
+        }
+        const status = resp ? resp.status : 0;
+        const code = (data && data.code) ? String(data.code).toUpperCase() : '';
+        if (!msg) {
+            if (status === 409 || code === 'CONFLICT') {
+                msg = 'An account with this email or phone number already exists. Please sign in instead.';
+            } else if (status === 429 || code === 'RATE_LIMIT_EXCEEDED') {
+                msg = 'Too many attempts. Please wait a minute before trying again.';
+            } else if (status === 401 || code === 'UNAUTHORIZED') {
+                msg = 'Invalid email, phone number, or password.';
+            } else if (status === 403 || code === 'FORBIDDEN') {
+                msg = 'Access denied for this account.';
+            } else if (status === 400 || status === 422 || code === 'VALIDATION_ERROR' || code === 'BAD_REQUEST') {
+                msg = 'Please check your input details and try again.';
+            } else {
+                msg = fallbackMsg;
+            }
+        } else if ((status === 429 || code === 'RATE_LIMIT_EXCEEDED') && !msg.toLowerCase().includes('too many') && !msg.toLowerCase().includes('wait')) {
+            msg = `${msg} Please wait a moment before trying again.`;
+        }
+        return { message: msg, status, code };
+    }
+
+    function showInlineFeedback(elId, message, type = 'error') {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!message) {
+            el.className = 'hidden';
+            el.textContent = '';
+            return;
+        }
+        const palette = type === 'success'
+            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+            : (type === 'notice' || type === 'warning')
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-red-50 text-red-800 border-red-200';
+        el.className = `p-2.5 rounded-xl text-xs font-semibold border text-left ${palette}`;
+        el.setAttribute('role', 'alert');
+        el.textContent = message;
+    }
+
     // Modal implementation
     function injectAuthModal() {
         if (document.getElementById('fcAuthModal')) return;
 
         const modalHtml = `
-        <div id="fcAuthModal" role="dialog" aria-modal="true" aria-label="Flying Cheetah Account Access" class="fixed inset-0 z-[220] flex items-start sm:items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-3 sm:p-4 overflow-y-auto">
-            <div id="fcAuthModalCard" class="relative w-full max-w-xl bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-2xl transform scale-95 transition-all duration-300 my-auto max-h-[92dvh] overflow-y-auto">
+        <div id="fcAuthModal" role="dialog" aria-modal="true" aria-label="Flying Cheetah Account Access" class="fixed inset-0 z-[220] hidden flex items-start sm:items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-3 sm:p-4 overflow-y-auto">
+            <div id="fcAuthModalCard" class="relative w-full max-w-xl bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-2xl transform scale-95 transition-all duration-300 my-auto max-h-[92dvh] overflow-y-auto">
                 
                 <!-- Close Button -->
-                <button type="button" id="fcAuthCloseBtn" class="absolute top-4 right-4 sm:top-5 sm:right-5 text-slate-500 hover:text-slate-800 w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 transition z-10 cursor-pointer" aria-label="Close modal">
+                <button type="button" id="fcAuthCloseBtn" class="absolute top-3.5 right-3.5 sm:top-4 sm:right-4 text-slate-500 hover:text-slate-800 w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 transition z-10 cursor-pointer" aria-label="Close modal">
                     <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
                 </button>
 
                 <!-- TAB SWITCHER -->
-                <div class="flex p-1 rounded-2xl bg-slate-100 mb-5 mr-10 text-xs font-bold gap-1">
-                    <button id="fcTabBtnTrial" type="button" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 bg-white text-bikDark shadow-sm font-black">
+                <div class="flex p-1 rounded-2xl bg-slate-100 mb-3 mr-10 text-xs font-bold gap-1">
+                    <button id="fcTabBtnTrial" type="button" class="flex-1 py-2 rounded-xl transition flex items-center justify-center gap-1.5 bg-white text-bikDark shadow-sm font-black">
                         <i class="fa-solid fa-sparkles text-bikOrange text-[11px]"></i>
                         <span>Free Trial</span>
                     </button>
-                    <button id="fcTabBtnSignIn" type="button" class="flex-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold">
+                    <button id="fcTabBtnSignIn" type="button" class="flex-1 py-2 rounded-xl transition flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold">
                         <i class="fa-solid fa-arrow-right-to-bracket text-slate-400 text-[11px]"></i>
                         <span>Sign In</span>
                     </button>
-                    <button id="fcTabBtnProfile" type="button" class="hidden flex-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold">
+                    <button id="fcTabBtnProfile" type="button" class="hidden flex-1 py-2 rounded-xl transition flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold">
                         <i class="fa-solid fa-store text-slate-400 text-[11px]"></i>
                         <span>Store Profile</span>
                     </button>
-                    <button id="fcTabBtnSecurity" type="button" class="hidden flex-1 py-2.5 rounded-xl transition flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold">
+                    <button id="fcTabBtnSecurity" type="button" class="hidden flex-1 py-2 rounded-xl transition flex items-center justify-center gap-1.5 text-slate-500 hover:text-slate-800 font-bold">
                         <i class="fa-solid fa-shield-halved text-slate-400 text-[11px]"></i>
                         <span>Account & Security</span>
                     </button>
@@ -213,21 +266,21 @@
                 <!-- ========================================== -->
                 <!-- VIEW 1: 14-DAY FREE TRIAL REGISTRATION      -->
                 <!-- ========================================== -->
-                <div id="fcViewTrial" class="space-y-4">
+                <div id="fcViewTrial" class="space-y-2.5">
                     <!-- Trial Header -->
                     <div class="text-center">
-                        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 border border-orange-200/80 text-bikOrange text-[11px] font-black uppercase tracking-wider mb-2">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200/80 text-bikOrange text-[10px] font-black uppercase tracking-wider mb-1">
                             <i class="fa-solid fa-bolt text-brandGold"></i> 14-Day Free Trial • Instant Activation
                         </div>
-                        <h3 class="text-2xl font-black text-bikDark font-display tracking-tight">
+                        <h3 class="text-xl sm:text-2xl font-black text-bikDark font-display tracking-tight">
                             Start Your 14-Day Free Trial
                         </h3>
-                        <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
-                            Full access to 15+ AI Voice Agents, WhatsApp Marketing, and Automated Cart Recovery. Zero payroll, cancel anytime.
+                        <p class="text-[11px] text-slate-500 mt-0.5 max-w-md mx-auto leading-snug">
+                            Full access to Instagram DM Automation, WhatsApp Commerce &amp; AI Voice Agents. No card required.
                         </p>
 
                         <!-- Value Perks Pill Strip -->
-                        <div class="grid grid-cols-3 gap-2 mt-4 text-[10px] font-bold text-slate-600 bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
+                        <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10px] font-bold text-slate-600 bg-slate-50 p-1.5 rounded-xl border border-slate-100">
                             <div class="flex items-center justify-center gap-1">
                                 <i class="fa-solid fa-check text-emerald-500"></i>
                                 <span>14 Days Full Suite</span>
@@ -244,8 +297,8 @@
                     </div>
 
                     <!-- 1-Click Google Sign Up -->
-                    <div class="pt-2">
-                        <button id="fcGoogleTrialBtn" type="button" class="w-full flex items-center justify-center gap-3 px-5 py-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-bold text-xs sm:text-sm transition shadow-sm group cursor-pointer">
+                    <div>
+                        <button id="fcGoogleTrialBtn" type="button" class="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl border-2 border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-800 font-bold text-xs transition shadow-sm group cursor-pointer">
                             <svg class="w-4 h-4 group-hover:scale-110 transition shrink-0" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.9c2.28-2.1 3.64-5.2 3.64-9.15z"/>
                                 <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.9-3.05c-1.08.72-2.45 1.16-4.03 1.16-3.1 0-5.73-2.1-6.67-4.94H1.32v3.15C3.33 21.36 7.39 24 12 24z"/>
@@ -257,61 +310,78 @@
                     </div>
 
                     <!-- Divider -->
-                    <div class="relative my-3">
+                    <div class="relative my-1.5">
                         <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
                         <div class="relative flex justify-center text-[10px] uppercase font-bold tracking-wider text-slate-400 bg-white px-3">or register with work email</div>
                     </div>
 
+                    <div id="fcTrialFeedback" class="hidden"></div>
+
                     <!-- Trial Registration Form -->
-                    <form id="fcTrialRegisterForm" class="space-y-3 text-left">
+                    <form id="fcTrialRegisterForm" class="space-y-2 text-left">
                         <!-- Anti-spam Honeypot -->
                         <input type="text" name="_hp_security_code" style="display:none !important;" tabindex="-1" autocomplete="off">
 
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
-                            <input type="text" id="fcTrialName" name="name" required placeholder="e.g. Yash Gaikwad" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Work / Brand Email</label>
-                            <input type="email" id="fcTrialEmail" name="email" required placeholder="founder@yourbrand.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
-                            <div id="fcTrialEmailHint" class="text-[10px] text-slate-400 mt-1 pl-1">One account identity tied to your official work email.</div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Number</label>
-                                <input type="tel" id="fcTrialPhone" name="phone" required placeholder="+91 98765 43210" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
-                                <div id="fcTrialPhoneHint" class="text-[10px] text-slate-400 mt-1 pl-1">Strict E.164 phone binding (+91). 1 account per phone.</div>
+                                <label class="block text-xs font-bold text-slate-700 mb-0.5">Full Name</label>
+                                <input type="text" id="fcTrialName" name="name" required placeholder="e.g. Yash Gaikwad" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-700 mb-1">Store URL <span class="text-slate-400 font-normal">(Optional)</span></label>
-                                <input type="text" id="fcTrialStoreUrl" name="store_url" placeholder="yourbrand.myshopify.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
+                                <label class="block text-xs font-bold text-slate-700 mb-0.5">Work / Brand Email</label>
+                                <input type="email" id="fcTrialEmail" name="email" required placeholder="founder@yourbrand.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
+                                <div id="fcTrialEmailHint" class="text-[10px] text-slate-400 mt-0.5 pl-1 truncate">Official work email identity</div>
                             </div>
                         </div>
 
-                        <!-- Professional Password Creation Field with Eye Toggle & Strength Meter -->
-                        <div class="space-y-1 pt-1">
-                            <div class="flex items-center justify-between">
-                                <label class="block text-xs font-bold text-slate-700">Create Password</label>
-                                <span id="fcPassStrengthLabel" class="text-[10px] font-bold text-slate-400">Min 8 characters</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-0.5">WhatsApp Number</label>
+                                <input type="tel" id="fcTrialPhone" name="phone" required placeholder="+91 98765 43210" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
+                                <div id="fcTrialPhoneHint" class="text-[10px] text-slate-400 mt-0.5 pl-1 truncate">Strict E.164 (+91) binding</div>
                             </div>
-                            <div class="relative">
-                                <input type="password" id="fcTrialPassword" name="password" required placeholder="Create a strong password" class="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
-                                <button type="button" id="fcToggleTrialPassBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition p-1" aria-label="Toggle password visibility">
-                                    <i id="fcToggleTrialPassIcon" class="fa-regular fa-eye text-xs"></i>
-                                </button>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-0.5">Store URL <span class="text-slate-400 font-normal">(Optional)</span></label>
+                                <input type="text" id="fcTrialStoreUrl" name="store_url" placeholder="yourbrand.myshopify.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
                             </div>
+                        </div>
 
-                            <!-- Live Password Strength Bar -->
-                            <div class="grid grid-cols-3 gap-1.5 pt-1">
+                        <!-- Password & Confirm Password in 2-col grid for zero vertical overflow at 1440x900 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-slate-700">Create Password</label>
+                                    <span id="fcPassStrengthLabel" class="text-[10px] font-bold text-slate-400">Min 8 chars</span>
+                                </div>
+                                <div class="relative">
+                                    <input type="password" id="fcTrialPassword" name="password" required placeholder="Create password" class="w-full pl-3.5 pr-9 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
+                                    <button type="button" id="fcToggleTrialPassBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition p-1" aria-label="Toggle password visibility">
+                                        <i id="fcToggleTrialPassIcon" class="fa-regular fa-eye text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between">
+                                    <label class="block text-xs font-bold text-slate-700">Confirm Password</label>
+                                    <span id="fcPassMatchStatus" class="text-[10px] font-bold text-slate-400"></span>
+                                </div>
+                                <div class="relative">
+                                    <input type="password" id="fcTrialConfirmPassword" name="confirm_password" required placeholder="Re-enter password" class="w-full pl-3.5 pr-9 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
+                                    <button type="button" id="fcToggleTrialConfirmPassBtn" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition p-1" aria-label="Toggle password visibility">
+                                        <i id="fcToggleTrialConfirmPassIcon" class="fa-regular fa-eye text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live Password Strength Bar & Checklist -->
+                        <div class="space-y-1">
+                            <div class="grid grid-cols-3 gap-1.5">
                                 <div id="fcStrengthBar1" class="h-1 rounded-full bg-slate-200 transition-colors duration-300"></div>
                                 <div id="fcStrengthBar2" class="h-1 rounded-full bg-slate-200 transition-colors duration-300"></div>
                                 <div id="fcStrengthBar3" class="h-1 rounded-full bg-slate-200 transition-colors duration-300"></div>
                             </div>
-
-                            <!-- Password Requirement Checklist -->
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1 text-[10px] pt-1 text-slate-400">
+                            <div class="grid grid-cols-3 gap-1 text-[10px] text-slate-400">
                                 <div id="fcRuleLength" class="flex items-center gap-1 transition-colors">
                                     <i class="fa-solid fa-circle text-[5px]"></i> <span>8+ chars</span>
                                 </div>
@@ -324,27 +394,13 @@
                             </div>
                         </div>
 
-                        <!-- Professional Confirm Password Field with Eye Toggle & Match Status -->
-                        <div class="space-y-1 pt-1">
-                            <div class="flex items-center justify-between">
-                                <label class="block text-xs font-bold text-slate-700">Confirm Password</label>
-                                <span id="fcPassMatchStatus" class="text-[10px] font-bold text-slate-400"></span>
-                            </div>
-                            <div class="relative">
-                                <input type="password" id="fcTrialConfirmPassword" name="confirm_password" required placeholder="Re-enter your password" class="w-full pl-4 pr-10 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-bikOrange focus:border-bikOrange transition outline-none">
-                                <button type="button" id="fcToggleTrialConfirmPassBtn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition p-1" aria-label="Toggle password visibility">
-                                    <i id="fcToggleTrialConfirmPassIcon" class="fa-regular fa-eye text-xs"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <button type="submit" id="fcTrialSubmitBtn" class="w-full py-3.5 rounded-xl bg-bikOrange hover:bg-bikOrangeDark text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 mt-4 cursor-pointer">
+                        <button type="submit" id="fcTrialSubmitBtn" class="w-full py-2.5 rounded-xl bg-bikOrange hover:bg-bikOrangeDark text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 mt-1.5 cursor-pointer">
                             <i class="fa-solid fa-rocket text-xs"></i>
                             <span>Start 14-Day Free Trial ➔</span>
                         </button>
                     </form>
 
-                    <div class="text-center pt-2">
+                    <div class="text-center pt-0.5">
                         <p class="text-[11px] text-slate-500">
                             Already have an account? 
                             <button type="button" id="fcSwitchToSignInLink" class="text-bikOrange font-bold hover:underline cursor-pointer">Sign In here</button>
@@ -454,6 +510,7 @@
                         </div>
 
                         <!-- Sign In Form (Email or Phone + Password or Magic Link) -->
+                        <div id="fcSignInFeedback" class="hidden"></div>
                         <form id="fcSignInForm" class="space-y-3 text-left">
                             <div>
                                 <label for="fcSignInEmail" class="block text-xs font-bold text-slate-700 mb-1">Work Email or WhatsApp Number</label>
@@ -794,7 +851,7 @@
                 </div>
 
                 <!-- Footer Security Notice -->
-                <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-center gap-3 text-[10px] text-slate-400">
+                <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-center gap-3 text-[10px] text-slate-400">
                     <span class="flex items-center gap-1"><i class="fa-solid fa-lock text-emerald-500"></i> SSL 256-Bit Encrypted</span>
                     <span>•</span>
                     <span class="flex items-center gap-1"><i class="fa-solid fa-shield-check text-emerald-500"></i> Enterprise Supabase Auth</span>
@@ -805,21 +862,23 @@
         <!-- ======================================================== -->
         <!-- FORGOT PASSWORD & OTP RESET MODAL (MULTI-STEP)            -->
         <!-- ======================================================== -->
-        <div id="fcForgotPasswordModal" class="fixed inset-0 z-[140] flex items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4">
+        <div id="fcForgotPasswordModal" role="dialog" aria-modal="true" aria-label="Reset Your Password" class="fixed inset-0 z-[225] hidden flex items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4">
             <div id="fcForgotCard" class="relative max-w-md w-full bg-white rounded-3xl p-6 sm:p-7 shadow-2xl border border-slate-200 text-left transform scale-95 transition-all duration-300 max-h-[90vh] overflow-y-auto">
-                <button type="button" id="fcCloseForgotModalBtn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 transition z-10" aria-label="Close modal">
+                <button type="button" id="fcCloseForgotModalBtn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 transition z-10 cursor-pointer" aria-label="Close modal">
                     <i class="fa-solid fa-xmark text-sm"></i>
                 </button>
                 
-                <div class="flex items-center gap-3 mb-2">
+                <div class="flex items-center gap-3 mb-2 pr-8">
                     <div class="w-10 h-10 rounded-2xl bg-orange-50 text-bikOrange flex items-center justify-center text-lg shadow-inner shrink-0">
                         <i class="fa-solid fa-key"></i>
                     </div>
                     <div>
-                        <span id="fcForgotStepBadge" class="text-[10px] font-bold text-bikOrange uppercase tracking-wider bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200">Step 1 of 2 • Request OTP</span>
+                        <span id="fcForgotStepBadge" class="inline-block whitespace-nowrap text-[10px] font-bold text-bikOrange uppercase tracking-wider bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200">Step 1 of 2 • Request OTP</span>
                         <h3 id="fcForgotTitle" class="text-base sm:text-lg font-black text-bikDark font-display">Reset Your Password</h3>
                     </div>
                 </div>
+
+                <div id="fcForgotFeedback" class="hidden my-2"></div>
 
                 <!-- OTP Notification Card (Clean Email Security Confirmation) -->
                 <div id="fcForgotOtpBanner" class="hidden my-3 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 shadow-sm transition-all duration-300">
@@ -928,7 +987,7 @@
         <!-- ======================================================== -->
         <!-- CLEAN GOOGLE EMAIL SIGN-IN MODAL (NO MOCK ACCOUNTS)       -->
         <!-- ======================================================== -->
-        <div id="fcGoogleEmailModal" class="fixed inset-0 z-[140] flex items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4">
+        <div id="fcGoogleEmailModal" role="dialog" aria-modal="true" aria-label="Continue with Google" class="fixed inset-0 z-[225] hidden flex items-center justify-center bg-black/65 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4">
             <div id="fcGoogleEmailCard" class="relative max-w-sm w-full bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 text-center transform scale-95 transition-all duration-300">
                 <button type="button" id="fcCloseGoogleEmailModalBtn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 w-8 h-8 rounded-full flex items-center justify-center hover:bg-slate-100 transition">
                     <i class="fa-solid fa-xmark text-sm"></i>
@@ -945,6 +1004,7 @@
                 <h3 class="text-base font-black text-bikDark font-display">Continue with Google</h3>
                 <p class="text-xs text-slate-500 mt-1 leading-relaxed">Enter your Google email and WhatsApp mobile number to access your account.</p>
                 
+                <div id="fcGoogleEmailFeedback" class="hidden mt-3"></div>
                 <form id="fcGoogleEmailForm" class="mt-4 space-y-3 text-left">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Your Google Email <span class="text-red-500">*</span></label>
@@ -969,10 +1029,12 @@
         <!-- ======================================================== -->
         <!-- MANDATORY PHONE BINDING MODAL (FOR GOOGLE OAUTH LOGINS)   -->
         <!-- ======================================================== -->
-        <div id="fcMandatoryPhoneModal" class="fixed inset-0 z-[150] flex items-center justify-center bg-black/75 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4">
+        <div id="fcMandatoryPhoneModal" role="dialog" aria-modal="true" aria-label="Link WhatsApp Phone Number" class="fixed inset-0 z-[230] hidden flex items-center justify-center bg-black/75 backdrop-blur-md opacity-0 pointer-events-none transition-all duration-300 p-4">
             <div id="fcMandatoryPhoneCard" class="relative max-w-sm w-full bg-white rounded-3xl p-6 shadow-2xl border border-slate-200 text-center transform scale-95 transition-all duration-300">
                 <div class="flex items-center justify-center gap-2 mb-2">
-                    <img src="images/user_official_real_logo_transparent.png" alt="Flying Cheetah" class="w-8 h-8 object-contain">
+                    <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white inline-flex items-center justify-center shadow-sm" aria-hidden="true">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                    </span>
                     <svg class="w-5 h-5" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.9c2.28-2.1 3.64-5.2 3.64-9.15z"/>
                         <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.9-3.05c-1.08.72-2.45 1.16-4.03 1.16-3.1 0-5.73-2.1-6.67-4.94H1.32v3.15C3.33 21.36 7.39 24 12 24z"/>
@@ -1186,12 +1248,15 @@
                             }
                         } else {
                             const errData = await resp.json().catch(() => ({}));
-                            throw new Error(errData.error || 'Failed to request password change OTP.');
+                            const parsed = parseApiError(resp, errData, 'Failed to request password change OTP.');
+                            throw new Error(parsed.message);
                         }
                     } catch (err) {
                         secSendOtpBtn.disabled = false;
                         secSendOtpBtn.innerHTML = origHtml;
-                        alert(err.message || 'Failed to send OTP to email.');
+                        const errMsg = err.message || 'Failed to send OTP to email.';
+                        showInlineFeedback('fcSecPassFeedback', errMsg, 'error');
+                        showAuthToast(errMsg, 'error');
                         return;
                     }
 
@@ -1222,7 +1287,9 @@
                 } catch (err) {
                     secSendOtpBtn.disabled = false;
                     secSendOtpBtn.innerHTML = origHtml;
-                    alert(err.message || 'Failed to send OTP to email.');
+                    const errMsg = err.message || 'Failed to send OTP to email.';
+                    showInlineFeedback('fcSecPassFeedback', errMsg, 'error');
+                    showAuthToast(errMsg, 'error');
                 }
             });
         }
@@ -1642,12 +1709,12 @@
                     syncSignInActiveCard();
                 } catch (err) {
                     console.error('[Modal Profile Save Error]:', err);
+                    const errMsg = err.message || 'Failed to save profile.';
                     if (feedback) {
                         feedback.className = 'p-2.5 rounded-xl text-xs font-bold text-center bg-red-50 text-red-800 border border-red-200 block';
-                        feedback.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-600 mr-1.5"></i> ${err.message || 'Failed to save profile.'}`;
-                    } else {
-                        alert(err.message || 'Failed to save profile.');
+                        feedback.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-red-600 mr-1.5"></i> ${errMsg}`;
                     }
+                    showAuthToast(errMsg, 'error');
                 } finally {
                     if (saveBtn) {
                         saveBtn.disabled = false;
@@ -1690,8 +1757,11 @@
         if (magicLinkBtn) {
             magicLinkBtn.addEventListener('click', async () => {
                 const email = document.getElementById('fcSignInEmail').value.trim();
+                showInlineFeedback('fcSignInFeedback', '');
                 if (!email || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
-                    alert('Please enter a valid work email above first.');
+                    const msg = 'Please enter a valid work email above first.';
+                    showInlineFeedback('fcSignInFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
                 magicLinkBtn.disabled = true;
@@ -1700,8 +1770,11 @@
                 magicLinkBtn.disabled = false;
                 magicLinkBtn.innerHTML = `Send Magic Link instead`;
                 if (error) {
-                    alert(error.message || 'Failed to dispatch magic link.');
+                    const msg = error.message || 'Failed to dispatch magic link.';
+                    showInlineFeedback('fcSignInFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                 } else {
+                    showInlineFeedback('fcSignInFeedback', `Magic login link sent to ${email}. Check your inbox.`, 'success');
                     showAuthToast('✨ Magic login link sent to ' + email + '! Check your inbox.');
                 }
             });
@@ -1814,8 +1887,11 @@
                 const email = (emailInput ? emailInput.value : '').trim().toLowerCase();
                 const phone = (phoneInput ? phoneInput.value : '').trim();
 
+                showInlineFeedback('fcForgotFeedback', '');
                 if (!email || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
-                    alert('Please enter a valid account email.');
+                    const msg = 'Please enter a valid account email.';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
 
@@ -1841,12 +1917,15 @@
                         }
                     } else {
                         const err = await resp.json().catch(() => ({}));
-                        throw new Error(err.error || 'Failed to request password reset OTP.');
+                        const parsed = parseApiError(resp, err, 'Failed to request password reset OTP.');
+                        throw new Error(parsed.message);
                     }
                 } catch (netErr) {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane text-xs"></i> <span>Send Verification OTP</span>`;
-                    alert(netErr.message || 'Failed to request password reset OTP.');
+                    const msg = netErr.message || 'Failed to request password reset OTP.';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
 
@@ -1934,16 +2013,21 @@
                             email,
                             expiresAt: Date.now() + 10 * 60 * 1000
                         }));
+                        showInlineFeedback('fcForgotFeedback', '');
                         if (data.dispatched === false) {
                             showAuthToast(`⚠️ Fresh OTP generated, but email delivery is unconfigured.`, 'notice');
                         } else {
                             showAuthToast(`🔄 Fresh 6-digit OTP sent to ${email}!`);
                         }
                     } else {
-                        alert(data.error || 'Failed to resend OTP.');
+                        const parsed = parseApiError(resp, data, 'Failed to resend OTP.');
+                        showInlineFeedback('fcForgotFeedback', parsed.message, 'error');
+                        showAuthToast(parsed.message, 'error');
                     }
                 } catch (e) {
-                    alert('Network error requesting OTP.');
+                    const msg = 'Network error requesting OTP.';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                 } finally {
                     resendOtpBtn.disabled = false;
                     resendOtpBtn.innerHTML = `<i class="fa-solid fa-rotate-right text-xs"></i> Resend Code`;
@@ -1988,23 +2072,32 @@
                     (window.location.hash || '').includes('type=recovery') ||
                     (window.location.search || '').includes('type=recovery');
 
+                showInlineFeedback('fcForgotFeedback', '');
                 // Validation
                 if (!isSbRecovery && (!otp || otp.length < 6)) {
-                    alert('Please enter the 6-digit OTP verification code sent to your email.');
+                    const msg = 'Please enter the 6-digit OTP verification code sent to your email.';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
                 if (!isSbRecovery && resetData.expiresAt && Date.now() > resetData.expiresAt) {
-                    alert('Verification OTP has expired. Please click "Resend OTP".');
+                    const msg = 'Verification OTP has expired. Please click "Resend OTP".';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
 
                 const evalRes = evaluatePassword(newPass);
                 if (!evalRes.isValid) {
-                    alert('Password must be at least 8 characters and include numbers and uppercase/special characters.');
+                    const msg = 'Password must be at least 8 characters and include numbers and uppercase/special characters.';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
                 if (newPass !== confirmPass) {
-                    alert('New password and confirmation password do not match.');
+                    const msg = 'New password and confirmation password do not match.';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
 
@@ -2027,7 +2120,8 @@
                             } else {
                                 const errJson = await bRes.json().catch(() => ({}));
                                 if (bRes.status < 500) {
-                                    throw new Error(errJson.error || 'Invalid or expired OTP code.');
+                                    const parsed = parseApiError(bRes, errJson, 'Invalid or expired OTP code.');
+                                    throw new Error(parsed.message);
                                 }
                             }
                         } catch (bErr) {
@@ -2083,7 +2177,9 @@
 
                 } catch (err) {
                     console.error('[Reset Password Error]:', err);
-                    alert(err.message || 'Failed to update password. Please try again.');
+                    const msg = err.message || 'Failed to update password. Please try again.';
+                    showInlineFeedback('fcForgotFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                 } finally {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = `<i class="fa-solid fa-lock text-xs"></i> <span>Verify OTP & Set New Password</span>`;
@@ -2119,14 +2215,20 @@
                 const rawPhone = (phoneInput ? phoneInput.value : '').trim();
                 const phone = sanitizePhone(rawPhone);
 
+                showInlineFeedback('fcGoogleEmailFeedback', '');
+
                 if (!email || !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
-                    alert('Please enter a valid Google email address.');
+                    const msg = 'Please enter a valid Google email address.';
+                    showInlineFeedback('fcGoogleEmailFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     if (emailInput) emailInput.focus();
                     return;
                 }
 
                 if (!phone || !validatePhone(phone)) {
-                    alert('Please enter a valid WhatsApp mobile number with country code (e.g. +91 98200 12345).');
+                    const msg = 'Please enter a valid WhatsApp mobile number with country code (e.g. +91 98200 12345).';
+                    showInlineFeedback('fcGoogleEmailFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     if (phoneInput) phoneInput.focus();
                     return;
                 }
@@ -2138,7 +2240,9 @@
                     await completeGoogleEmailSignIn(email, phone);
                 } catch (err) {
                     console.error('[Google Email Error]:', err);
-                    alert(err.message || 'Failed to sign in. Please try again.');
+                    const msg = err.message || 'Failed to sign in. Please try again.';
+                    showInlineFeedback('fcGoogleEmailFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                 } finally {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = `<i class="fa-solid fa-arrow-right text-xs"></i> <span>Continue to Dashboard</span>`;
@@ -2246,27 +2350,39 @@
                 const password = payload.password || '';
                 const confirmPassword = payload.confirm_password || '';
 
+                showInlineFeedback('fcTrialFeedback', '');
+
                 if (name.length < 2) {
-                    showAuthToast('Please enter your full name.', 'notice');
+                    const msg = 'Please enter your full name.';
+                    showInlineFeedback('fcTrialFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
                 if (!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
-                    showAuthToast('Please enter a valid work email address.', 'notice');
+                    const msg = 'Please enter a valid work email address.';
+                    showInlineFeedback('fcTrialFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
                 if (!validatePhone(phone)) {
-                    showAuthToast('Please enter a valid WhatsApp phone number (e.g. +91 98200 12345).', 'notice');
+                    const msg = 'Please enter a valid WhatsApp phone number (e.g. +91 98200 12345).';
+                    showInlineFeedback('fcTrialFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
 
                 // Professional Password Validation
                 const pwdEval = evaluatePassword(password);
                 if (!pwdEval.isValid) {
-                    showAuthToast('Password must be at least 8 characters long, contain at least 1 number, and 1 uppercase letter or symbol.', 'notice');
+                    const msg = 'Password must be at least 8 characters long, contain at least 1 number, and 1 uppercase letter or symbol.';
+                    showInlineFeedback('fcTrialFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
                 if (password !== confirmPassword) {
-                    showAuthToast('Passwords do not match. Please verify your confirm password.', 'notice');
+                    const msg = 'Passwords do not match. Please verify your confirm password.';
+                    showInlineFeedback('fcTrialFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     return;
                 }
 
@@ -2294,11 +2410,13 @@
                         });
                         const bData = await bResp.json().catch(() => ({}));
                         if (!bResp.ok) {
-                            const errMsg = (bData && (bData.error || bData.detail || bData.message)) || 'Registration failed. Please check your details.';
-                            showAuthToast(errMsg, 'error');
-                            // Only switch to Sign In tab if account or phone already exists (409 Conflict)
-                            if (bResp.status === 409 || errMsg.toLowerCase().includes('already')) {
+                            const parsed = parseApiError(bResp, bData, 'Registration failed. Please check your details.');
+                            showInlineFeedback('fcTrialFeedback', parsed.message, 'error');
+                            showAuthToast(parsed.message, 'error');
+                            // Switch to Sign In tab only on 409 Conflict (duplicate account/phone)
+                            if (bResp.status === 409 || parsed.code === 'CONFLICT' || parsed.message.toLowerCase().includes('already')) {
                                 switchTab('signin');
+                                showInlineFeedback('fcSignInFeedback', parsed.message, 'notice');
                                 const signInEmail = document.getElementById('fcSignInEmail');
                                 if (signInEmail) signInEmail.value = email;
                                 const signInPwd = document.getElementById('fcSignInPassword');
@@ -2434,15 +2552,18 @@
                     sessionStorage.removeItem('fc_login_alert_sent_' + userObj.email);
                     notifyAgencyOfLogin(userObj, 'TRIAL_SIGNUP');
 
-                    // 4. Update UI
+                    // 4. Update UI in place (no forced redirect to demo.html)
+                    if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setUser === 'function') {
+                        window.FC_AUTH_CORE.setUser(currentUser);
+                    }
+                    if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setProfile === 'function') {
+                        window.FC_AUTH_CORE.setProfile(currentProfile);
+                    }
                     syncNavbarUI();
                     trialForm.reset();
                     updatePasswordUI();
                     closeAuthModal();
-                    showAuthToast(`🎉 Welcome ${name}! Your account has been activated. Redirecting to demo scheduler...`);
-                    setTimeout(() => {
-                        window.location.href = 'demo.html';
-                    }, 1200);
+                    showAuthToast(`🎉 Welcome ${name}! Your 14-day free trial is now active.`, 'success');
 
                     // Global event
                     window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
@@ -2451,7 +2572,9 @@
 
                 } catch (err) {
                     console.error('[Trial Sign-up Error]:', err);
-                    showAuthToast(err.message || 'Failed to activate trial. Please try again.', 'error');
+                    const msg = err.message || 'Failed to activate trial. Please try again.';
+                    showInlineFeedback('fcTrialFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                 } finally {
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = originalContent;
@@ -2469,6 +2592,7 @@
                 const email = document.getElementById('fcSignInEmail').value.trim();
                 const password = document.getElementById('fcSignInPassword').value;
 
+                showInlineFeedback('fcSignInFeedback', '');
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Signing In...</span>`;
 
@@ -2479,6 +2603,7 @@
 
                     // 1. Authenticate with backend API first (supports email or WhatsApp phone number)
                     let backendErrorMsg = null;
+                    let backendAuthRejected = false;
                     try {
                         const apiBase = getApiBase();
                         const bResp = await fetch(`${apiBase}/api/v1/auth/login`, {
@@ -2498,12 +2623,21 @@
                             if (bData.sb_session && bData.sb_session.access_token && bData.sb_session.refresh_token) {
                                 backendSbSession = bData.sb_session;
                             }
-                        } else if (bData && (bData.error || bData.detail || bData.message)) {
-                            backendErrorMsg = bData.error || bData.detail || bData.message;
+                        } else {
+                            const parsed = parseApiError(bResp, bData, 'Invalid email, phone number, or password credentials.');
+                            backendErrorMsg = parsed.message;
+                            if (bResp.status === 400 || bResp.status === 401 || bResp.status === 403 || bResp.status === 422 || bResp.status === 429) {
+                                backendAuthRejected = true;
+                            }
                         }
                     } catch (_) {}
 
-                    // 2. Hydrate live Supabase browser session (via backend sb_session or direct password sign-in)
+                    // Never fall through to MockSupabaseClient when FastAPI explicitly rejected credentials/rate-limit
+                    if (backendAuthRejected) {
+                        throw new Error(backendErrorMsg || 'Invalid email, phone number, or password credentials.');
+                    }
+
+                    // 2. Hydrate live Supabase browser session (via backend sb_session or direct password sign-in when backend offline)
                     let sbUser = null;
                     if (backendSbSession && typeof client.auth.setSession === 'function') {
                         try {
@@ -2513,13 +2647,16 @@
                             });
                             sbUser = setSessData?.user || setSessData?.session?.user || null;
                         } catch (_) {}
-                    } else if (email.includes('@')) {
+                    } else if (!backendToken && email.includes('@')) {
                         try {
                             let res;
                             if (typeof client.auth.signInWithPassword === 'function') {
                                 res = await client.auth.signInWithPassword({ email, password });
                             } else {
                                 res = await client.auth.signInWithOtp({ email });
+                            }
+                            if (res?.error) {
+                                throw new Error(res.error.message || 'Invalid credentials.');
                             }
                             if (res?.data?.user) {
                                 sbUser = res.data.user;
@@ -2547,6 +2684,9 @@
                             }
                         } catch (sbErr) {
                             console.warn('[Supabase Sign In Notice]:', sbErr);
+                            if (sbErr && sbErr.message) {
+                                backendErrorMsg = backendErrorMsg || sbErr.message;
+                            }
                         }
                     }
 
@@ -2598,7 +2738,9 @@
                     showAuthToast(`👋 Welcome back, ${userName}!`);
                 } catch (err) {
                     console.error('[Sign In Error]:', err);
-                    showAuthToast(err.message || 'Sign in failed. Check your password or click Continue with Google.', 'error');
+                    const msg = err.message || 'Sign in failed. Check your password or click Continue with Google.';
+                    showInlineFeedback('fcSignInFeedback', msg, 'error');
+                    showAuthToast(msg, 'error');
                     const pwdEl = document.getElementById('fcSignInPassword');
                     if (pwdEl) { pwdEl.focus(); pwdEl.select(); }
                 } finally {
@@ -2846,6 +2988,10 @@
     function openAuthModal(defaultTab = 'signin') {
         injectAuthModal();
         updateSessionState();
+        closeForgotPasswordModal();
+        closeGoogleEmailModal();
+        showInlineFeedback('fcTrialFeedback', '');
+        showInlineFeedback('fcSignInFeedback', '');
         if (defaultTab === 'profile' && !currentUser) {
             showAuthToast('Please sign in to view and manage your profile.', 'notice');
             defaultTab = 'signin';
@@ -2867,22 +3013,31 @@
         openAuthModal('trial');
     }
 
-    function closeAuthModal() {
+    function closeAuthModal(opts = {}) {
         const modal = document.getElementById('fcAuthModal');
         const card = document.getElementById('fcAuthModalCard');
-        if (!modal) return;
-        modal.classList.add('opacity-0', 'pointer-events-none');
-        card.classList.remove('scale-100');
-        card.classList.add('scale-95');
+        if (modal) {
+            modal.classList.add('opacity-0', 'pointer-events-none', 'hidden');
+        }
+        if (card) {
+            card.classList.remove('scale-100');
+            card.classList.add('scale-95');
+        }
+        if (!opts || opts.keepSubModals !== true) {
+            closeForgotPasswordModal();
+            closeGoogleEmailModal();
+        }
     }
 
     // Forgot Password Modal
     function openForgotPasswordModal() {
         injectAuthModal();
+        closeAuthModal({ keepSubModals: true });
+        showInlineFeedback('fcForgotFeedback', '');
         const modal = document.getElementById('fcForgotPasswordModal');
         const card = document.getElementById('fcForgotCard');
         if (!modal) return;
-        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
         if (card) {
             card.classList.remove('scale-95');
             card.classList.add('scale-100');
@@ -2893,7 +3048,7 @@
         const modal = document.getElementById('fcForgotPasswordModal');
         const card = document.getElementById('fcForgotCard');
         if (!modal) return;
-        modal.classList.add('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-0', 'pointer-events-none', 'hidden');
         if (card) {
             card.classList.remove('scale-100');
             card.classList.add('scale-95');
@@ -2912,7 +3067,7 @@
         const modal = document.getElementById('fcGoogleEmailModal');
         const card = document.getElementById('fcGoogleEmailCard');
         if (!modal) return;
-        modal.classList.add('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-0', 'pointer-events-none', 'hidden');
         if (card) {
             card.classList.remove('scale-100');
             card.classList.add('scale-95');
@@ -2942,7 +3097,7 @@
             input.value = '+91 ';
         }
 
-        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
         modal.classList.add('opacity-100', 'pointer-events-auto');
         card.classList.remove('scale-95');
         card.classList.add('scale-100');
@@ -2958,7 +3113,7 @@
         if (!modal || !card) return;
 
         modal.classList.remove('opacity-100', 'pointer-events-auto');
-        modal.classList.add('opacity-0', 'pointer-events-none');
+        modal.classList.add('opacity-0', 'pointer-events-none', 'hidden');
         card.classList.remove('scale-100');
         card.classList.add('scale-95');
     }

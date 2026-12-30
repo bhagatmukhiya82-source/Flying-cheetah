@@ -154,10 +154,14 @@ html, body {
         display: none !important;
     }
 
-    /* Keep Back-to-Top pill safely above mobile bottom navigation bar */
+    /* Keep Back-to-Top pill on bottom-left safely above mobile bottom navigation bar (zero WhatsApp/card overlap) */
     #fcBackToTop {
-        bottom: 5.25rem !important;
-        right: 1rem !important;
+        bottom: 5.5rem !important;
+        left: 1rem !important;
+        right: auto !important;
+        z-index: 115 !important;
+        width: 40px !important;
+        height: 40px !important;
     }
 
     /* Ensure auth, checkout, UPI, and audit modals sit above bottom nav and never clip on short phone viewports */

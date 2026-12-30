@@ -1,7 +1,8 @@
 import os
+import json
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field
+from pydantic import Field, field_validator
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -21,16 +22,34 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
     
-    # CORS
+    # CORS (explicit origins only; wildcard "*" is disallowed with allow_credentials=True)
     CORS_ORIGINS: List[str] = [
         "https://flying-cheetah.vercel.app",
         "https://flyingcheetah.agency",
+        "https://www.flyingcheetah.agency",
         "http://localhost:8080",
         "http://127.0.0.1:8080",
         "http://localhost:3000",
         "http://localhost:5173",
-        "*"
     ]
+    FRONTEND_URL: str = "http://localhost:8080"
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            raw = v.strip()
+            if raw.startswith("["):
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, list):
+                        return [str(o).strip() for o in parsed if str(o).strip() and str(o).strip() != "*"]
+                except json.JSONDecodeError:
+                    pass
+            return [item.strip() for item in raw.split(",") if item.strip() and item.strip() != "*"]
+        if isinstance(v, (list, tuple, set)):
+            return [str(o).strip() for o in v if str(o).strip() and str(o).strip() != "*"]
+        return v
     
     # Security & JWT
     SECRET_KEY: str = "flying_cheetah_super_secure_jwt_secret_key_2026_mumbai_d2c_ai"
@@ -54,6 +73,14 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = "https://txqtkpxdyoatzdgkcsry.supabase.co"
     SUPABASE_ANON_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR4cXRrcHhkeW9hdHpkZ2tjc3J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzk5NDksImV4cCI6MjEwODQxNTk0OX0.TuGGpGZKHOhvkcpv02W_R-2wwuXykBTdL1iXa9G1qFE"
     SUPABASE_SERVICE_ROLE_KEY: str = ""
+    SUPABASE_JWT_SECRET: str = ""
+
+    # Google OAuth
+    GOOGLE_CLIENT_ID: str = ""
+
+    # Rate Limiting & Proxy Trust
+    RATE_LIMIT_ENABLED: bool = True
+    TRUST_PROXY_HEADERS: bool = True
     
     # Redis & Task Queue
     REDIS_URL: str = "redis://localhost:6379/0"
@@ -66,8 +93,13 @@ class Settings(BaseSettings):
     META_WEBHOOK_VERIFY_TOKEN: str = "flying_cheetah_verify_token_2026"
     META_APP_SECRET: str = "mock_meta_app_secret_abc123"
     
-    # Instagram Graph API
+    # Instagram Graph API & Business Login OAuth
     META_IG_ACCOUNT_ID: str = "MOCK_IG_ACCOUNT_998877"
+    INSTAGRAM_APP_ID: str = ""
+    INSTAGRAM_APP_SECRET: str = ""
+    INSTAGRAM_REDIRECT_URI: str = "http://localhost:8000/api/v1/auth/instagram/callback"
+    INSTAGRAM_ACCESS_TOKEN: str = ""
+    INSTAGRAM_ACCOUNT_ID: str = "mock_ig_account_id_5544"
     
     # Hyperlocal Courier APIs (Borzo & Porter)
     BORZO_AUTH_TOKEN: str = "MOCK_BORZO_AUTH_TOKEN"
@@ -87,6 +119,7 @@ class Settings(BaseSettings):
     
     # n8n Automation Webhook
     N8N_WEBHOOK_URL: str = ""
+    N8N_IG_WEBHOOK_URL: str = "http://localhost:5678/webhook/ig-human-automation"
     
     # Email SMTP / Resend
     SMTP_HOST: str = "smtp.gmail.com"

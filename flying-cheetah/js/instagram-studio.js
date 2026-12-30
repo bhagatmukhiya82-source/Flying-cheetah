@@ -158,26 +158,47 @@
         return window.location.protocol === 'file:';
     }
 
+    function getStudioApiBase() {
+        if (window.FC_API_BASE) return window.FC_API_BASE;
+        if (window.location && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+            return window.location.port === '8000' ? '' : 'http://localhost:8000';
+        }
+        return '';
+    }
+
+    function resolveStudioEndpoint(pathAndQuery) {
+        const base = getStudioApiBase();
+        if (base && pathAndQuery.startsWith('/api/ig-studio')) {
+            return base + pathAndQuery.replace('/api/ig-studio', '/api/v1/ig-studio');
+        }
+        return pathAndQuery;
+    }
+
     async function apiFetch(pathAndQuery, opts) {
         if (isStaticFileProtocol()) {
             return { ok: false, status: 0, json: null };
         }
         const options = opts || {};
-        const res = await fetch(pathAndQuery, {
-            method: options.method || 'GET',
-            headers: Object.assign(
-                options.body ? { 'Content-Type': 'application/json' } : {},
-                options.headers || {}
-            ),
-            body: options.body ? JSON.stringify(options.body) : undefined
-        });
-        let json = null;
+        const url = resolveStudioEndpoint(pathAndQuery);
         try {
-            json = await res.json();
+            const res = await fetch(url, {
+                method: options.method || 'GET',
+                headers: Object.assign(
+                    options.body ? { 'Content-Type': 'application/json' } : {},
+                    options.headers || {}
+                ),
+                body: options.body ? JSON.stringify(options.body) : undefined
+            });
+            let json = null;
+            try {
+                json = await res.json();
+            } catch (_) {
+                json = null;
+            }
+            return { ok: res.ok, status: res.status, json };
         } catch (_) {
-            json = null;
+            return { ok: false, status: 0, json: { error: 'Studio backend API unreachable.' } };
         }
-        return { ok: res.ok, status: res.status, json };
     }
 
     async function loadBootstrap(slug) {
@@ -218,20 +239,43 @@
         renderAll();
     }
 
+    function isStudioAuthenticated() {
+        try {
+            return Boolean(window.FC_AUTH && typeof window.FC_AUTH.getUser === 'function' && window.FC_AUTH.getUser());
+        } catch (_) {
+            return false;
+        }
+    }
+
     function syncGreetingFromAuth() {
         const greetingEl = document.getElementById('studioGreeting');
-        if (!greetingEl) return;
-        let firstName = 'Bhagat';
+        let firstName = 'Creator';
+        let authed = false;
         try {
             if (window.FC_AUTH && typeof window.FC_AUTH.getUser === 'function') {
                 const u = window.FC_AUTH.getUser();
-                if (u && (u.name || u.full_name || u.email)) {
-                    const raw = String(u.name || u.full_name || u.email.split('@')[0]).trim();
-                    if (raw) firstName = raw.split(/\s+/)[0];
+                if (u) {
+                    authed = true;
+                    if (u.name || u.full_name || u.email || (u.user_metadata && u.user_metadata.full_name)) {
+                        const raw = String(u.name || u.full_name || (u.user_metadata && u.user_metadata.full_name) || u.email.split('@')[0]).trim();
+                        if (raw) firstName = raw.split(/\s+/)[0];
+                    }
                 }
             }
         } catch (_) {}
-        greetingEl.textContent = 'Hello, ' + firstName + '!';
+        if (greetingEl) {
+            greetingEl.textContent = 'Hello, ' + firstName + '!';
+        }
+        const badge = document.getElementById('studioEngineBadge');
+        const label = document.getElementById('studioEngineLabel');
+        if (badge) badge.classList.toggle('hidden', !authed);
+        if (label) label.classList.toggle('hidden', authed);
+        document.querySelectorAll('.fc-studio-workflow-id').forEach(function (el) {
+            el.classList.toggle('hidden', !authed);
+        });
+        document.querySelectorAll('.fc-studio-workflow-mask').forEach(function (el) {
+            el.classList.toggle('hidden', authed);
+        });
     }
 
     function renderWorkspaceShell() {
@@ -821,8 +865,9 @@
                 renderAll();
                 if (out) {
                     out.hidden = false;
+                    const workflowLabel = isStudioAuthenticated() ? 'Workflow: R0bBl2WdNu5o8kAS' : 'Cloud Automation Bridge';
                     out.innerHTML =
-                        '<div class="text-[11px] font-mono text-emerald-700 font-bold">Status: ' + escapeHtml(res.json.n8n_execution_status) + ' • Workflow: R0bBl2WdNu5o8kAS</div>' +
+                        '<div class="text-[11px] font-mono text-emerald-700 font-bold">Status: ' + escapeHtml(res.json.n8n_execution_status || 'executed') + ' • ' + workflowLabel + '</div>' +
                         (ig.public_comment_reply ? '<div class="text-xs text-slate-700"><strong>Public Reply:</strong> ' + escapeHtml(ig.public_comment_reply) + '</div>' : '') +
                         '<div class="p-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800">' + escapeHtml(ig.dm_bubble_1 || '') + '<br><br>' + escapeHtml(ig.dm_bubble_2 || '') + '</div>' +
                         (id ? '<button type="button" id="btnSimulateCtrClick" class="px-3 py-1.5 rounded-lg bg-pink-700 text-white text-xs font-bold cursor-pointer">Simulate Shopper Link Click (+CTR)</button>' : '');
@@ -842,6 +887,13 @@
                         };
                     }
                 }
+            } else if (out) {
+                out.hidden = false;
+                const statusText = res.status ? ('HTTP ' + res.status) : 'Backend API Offline';
+                const errDetail = (res.json && (res.json.error || res.json.detail)) || 'Start the FastAPI backend (:8000) to execute live webhook triggers.';
+                out.innerHTML =
+                    '<div class="text-[11px] font-mono text-rose-700 font-bold">Trigger Not Executed (' + escapeHtml(statusText) + ')</div>' +
+                    '<div class="text-xs text-slate-700">' + escapeHtml(errDetail) + '</div>';
             }
         } finally {
             if (btn) btn.disabled = false;

@@ -71,10 +71,95 @@
             </a>
 
             <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 xl:gap-7 text-[13px] xl:text-sm font-semibold text-slate-700 whitespace-nowrap">
-                <a href="index.html" class="hover:text-orange-700 transition">Main Site</a>
-                <a href="store.html" class="text-orange-700 font-bold transition">🛍️ Live Store Demo</a>
-                <a href="delivery.html" class="hover:text-orange-700 transition">Fleet Dispatch (Borzo)</a>
-                <a href="whatsapp-automation.html" class="hover:text-emerald-700 transition">WhatsApp Automation</a>
+                <!-- HOME DROPDOWN -->
+                <div class="relative home-dropdown-parent py-6">
+                    <button type="button" aria-expanded="false" class="home-btn flex items-center gap-1.5 hover:text-bikOrange transition focus-visible:outline-2 focus-visible:outline-bikOrange text-slate-800 font-bold text-sm cursor-pointer">
+                        <i class="fa-solid fa-house text-xs text-bikOrange"></i>
+                        <span>Home</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"></i>
+                    </button>
+                    <div class="mega-menu home-menu absolute top-full left-0 w-72 bg-white rounded-2xl border border-slate-200 p-4 shadow-2xl bik-mega-shadow z-50">
+                        <div class="text-[10px] font-bold text-slate-600 uppercase tracking-wider px-3 pb-2 border-b border-slate-100 flex items-center justify-between">
+                            <span>Core Portals</span>
+                            <a href="index.html" class="text-bikOrange hover:underline font-bold">Executive Hub ↗</a>
+                        </div>
+                        <div class="space-y-1.5 pt-2">
+                            <a href="index.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-orange-50 text-slate-700 hover:text-bikOrange transition group">
+                                <div class="w-8 h-8 rounded-lg bg-orange-100 text-bikOrange flex items-center justify-center text-sm group-hover:scale-110 transition"><i class="fa-solid fa-store"></i></div>
+                                <div><div class="text-xs font-bold text-bikDark group-hover:text-bikOrange">Main Site</div><div class="text-[10px] text-slate-600">Flagship AI Commerce Suite</div></div>
+                            </a>
+                            <a href="store.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-emerald-50 text-emerald-700 transition group">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm"><i class="fa-solid fa-cart-shopping"></i></div>
+                                <div><div class="text-xs font-bold text-emerald-800">Live Storefront Demo</div><div class="text-[10px] text-emerald-700">Autonomous D2C &amp; Borzo Loop</div></div>
+                            </a>
+                            <a href="web-development.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-orange-50 text-slate-700 hover:text-bikOrange transition group">
+                                <div class="w-8 h-8 rounded-lg bg-orange-100 text-bikOrange flex items-center justify-center text-sm group-hover:scale-110 transition"><i class="fa-solid fa-code"></i></div>
+                                <div><div class="text-xs font-bold text-bikDark group-hover:text-bikOrange">Web Development</div><div class="text-[10px] text-slate-600">Next.js &amp; Shopify Stores &bull; Mumbai</div></div>
+                            </a>
+                            <a href="delivery.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 hover:text-emerald-600 transition group">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-sm group-hover:scale-110 transition"><i class="fa-solid fa-motorcycle"></i></div>
+                                <div><div class="text-xs font-bold text-bikDark group-hover:text-emerald-600">Fleet Protocol</div><div class="text-[10px] text-slate-600">Hyperlocal Borzo/Porter API</div></div>
+                            </a>
+                            <a href="about.html" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-orange-50 text-slate-700 hover:text-bikOrange transition group">
+                                <div class="w-8 h-8 rounded-lg bg-orange-100 text-bikOrange flex items-center justify-center text-sm group-hover:scale-110 transition"><i class="fa-solid fa-circle-info"></i></div>
+                                <div><div class="text-xs font-bold text-bikDark group-hover:text-bikOrange">About Us</div><div class="text-[10px] text-slate-600">Company Motive &amp; Founders</div></div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRODUCTS & AUTOMATIONS MEGA MENU -->
+                <div class="relative products-dropdown-parent dropdown-parent py-6">
+                    <button type="button" aria-expanded="false" class="flex items-center gap-1.5 hover:text-bikOrange transition focus-visible:outline-2 focus-visible:outline-bikOrange text-bikOrange font-bold cursor-pointer">
+                        <span>Products &amp; Automations</span>
+                        <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                    </button>
+                    <div class="mega-menu absolute top-full -left-28 w-[760px] bg-white rounded-2xl border border-slate-200 p-8 shadow-2xl bik-mega-shadow z-50">
+                        <div class="grid grid-cols-4 gap-6 text-xs">
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-2 text-bikOrange font-bold uppercase tracking-wider text-[11px]"><i class="fa-solid fa-bullhorn"></i> CAMPAIGNS</div>
+                                <ul class="space-y-2.5 text-slate-600 font-medium">
+                                    <li><a href="email-marketing.html" class="hover:text-bikOrange transition block">Email marketing</a></li>
+                                    <li><a href="whatsapp-marketing.html" class="hover:text-bikOrange transition block">WhatsApp marketing</a></li>
+                                    <li><a href="sms-marketing.html" class="hover:text-bikOrange transition block">SMS marketing</a></li>
+                                    <li><a href="customer-data-platform.html" class="hover:text-bikOrange transition block">Customer data platform</a></li>
+                                    <li><a href="rcs-messaging.html" class="hover:text-bikOrange transition block">RCS messaging</a></li>
+                                </ul>
+                            </div>
+                            <div class="space-y-3 bg-orange-50/70 p-3 -m-3 rounded-xl border border-orange-100">
+                                <div class="flex items-center gap-2 text-bikOrange font-bold uppercase tracking-wider text-[11px]"><i class="fa-solid fa-gear"></i> AUTOMATIONS</div>
+                                <ul class="space-y-2.5 text-slate-700 font-medium">
+                                    <li><a href="store-automation.html" class="hover:text-bikOrange transition block font-bold text-bikOrange">Store automation ↗</a></li>
+                                    <li><a href="instagram-automation.html" class="hover:text-bikOrange transition block font-semibold text-pink-600">Instagram automation</a></li>
+                                    <li><a href="whatsapp-automation.html" class="hover:text-bikOrange transition block font-semibold text-emerald-600">WhatsApp automation</a></li>
+                                    <li><a href="ctwa-automation.html" class="hover:text-bikOrange transition block font-semibold text-blue-600">Click to WhatsApp ads</a></li>
+                                    <li><a href="ai-voice-agents.html" class="hover:text-bikOrange transition block font-semibold text-purple-600">AI Voice Agents</a></li>
+                                </ul>
+                            </div>
+                            <div class="space-y-3 bg-emerald-50/50 p-3 -m-3 rounded-xl border border-emerald-100">
+                                <div class="flex items-center gap-2 text-emerald-700 font-bold uppercase tracking-wider text-[11px]"><i class="fa-solid fa-headset"></i> HELPDESK</div>
+                                <ul class="space-y-2.5 text-slate-700 font-medium">
+                                    <li><a href="customer-support.html" class="hover:text-emerald-600 transition block">Customer support</a></li>
+                                    <li><a href="whatsapp-calling.html" class="hover:text-emerald-600 transition block font-bold text-emerald-700">WhatsApp calling ↗</a></li>
+                                </ul>
+                            </div>
+                            <div class="space-y-4">
+                                <div class="space-y-2">
+                                    <div class="text-bikOrange font-bold uppercase tracking-wider text-[11px]"><i class="fa-solid fa-comment-dots"></i> POPUPS</div>
+                                    <a href="solutions.html?module=gamification" class="hover:text-bikOrange transition block text-slate-600">Gamification</a>
+                                </div>
+                                <div class="space-y-2 border-t border-slate-100 pt-3">
+                                    <div class="text-bikOrange font-bold uppercase tracking-wider text-[11px]"><i class="fa-solid fa-robot"></i> CHATBOTS</div>
+                                    <a href="solutions.html?module=whatsapp-chatbot" class="hover:text-bikOrange transition block text-slate-600">WhatsApp chatbot</a>
+                                    <a href="solutions.html?module=instagram-chatbot" class="hover:text-bikOrange transition block text-slate-600 mt-1">Instagram chatbot</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <a href="store.html" class="text-orange-700 font-bold transition">Live Store Demo</a>
+                <a href="delivery.html" class="hover:text-orange-700 transition">Fleet Dispatch</a>
                 <a href="demo.html" class="hover:text-orange-700 transition">Book Audit</a>
             </nav>
 
@@ -98,7 +183,7 @@
                     End-to-End D2C Commerce Loop
                 </span>
                 <h1 class="text-3xl sm:text-5xl font-black text-bikDark tracking-tight mt-3 font-display">
-                    Customer Orders Shirt or Gadget &rarr; <span class="text-emerald-700">Borzo Delivers to Door</span>.
+                    Customer Orders Shirt or Gadget &rarr; <span class="text-emerald-700">Borzo Delivers to Door.</span>
                 </h1>
                 <p class="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
                     Test the complete automated customer journey below. Browse products, order via the website or directly inside the interactive WhatsApp simulator, choose UPI or Cash-on-Delivery, and watch an on-demand Borzo bike courier dispatch in real time.
@@ -134,7 +219,7 @@
                     <div class="product-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg transition space-y-3 group" data-category="clothes">
                         <div class="h-48 rounded-xl bg-slate-100 relative overflow-hidden">
                             <img src="images/product_linen_shirt.jpg" alt="Oversized Pure Linen Shirt" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" width="1024" height="1024" decoding="async">
-                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-xs text-white font-tech text-[10px] font-bold shadow-xs">BORZO DISPATCH</span>
+                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-sm text-white font-tech text-[10px] font-bold shadow-sm">BORZO DISPATCH</span>
                         </div>
                         <div>
                             <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Men's Luxury Apparel</div>
@@ -157,7 +242,7 @@
                     <div class="product-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg transition space-y-3 group" data-category="clothes">
                         <div class="h-48 rounded-xl bg-slate-100 relative overflow-hidden">
                             <img src="images/product_indigo_kurta.jpg" alt="Indigo Handblock Short Kurta" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" width="1024" height="1024" decoding="async" loading="lazy">
-                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-xs text-white font-tech text-[10px] font-bold shadow-xs">BORZO DISPATCH</span>
+                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-sm text-white font-tech text-[10px] font-bold shadow-sm">BORZO DISPATCH</span>
                         </div>
                         <div>
                             <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Ethnic Couture</div>
@@ -180,7 +265,7 @@
                     <div class="product-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg transition space-y-3 group" data-category="electronics">
                         <div class="h-48 rounded-xl bg-slate-50 border border-slate-100 relative overflow-hidden">
                             <img src="images/product_sonicpods_anc.jpg" alt="SonicPods Pro ANC Wireless" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" width="1024" height="1024" decoding="async" loading="lazy">
-                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-xs text-white font-tech text-[10px] font-bold shadow-xs">BORZO DISPATCH</span>
+                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-sm text-white font-tech text-[10px] font-bold shadow-sm">BORZO DISPATCH</span>
                         </div>
                         <div>
                             <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Audio & Gadgets</div>
@@ -203,7 +288,7 @@
                     <div class="product-card bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-lg transition space-y-3 group" data-category="electronics">
                         <div class="h-48 rounded-xl bg-slate-100 relative overflow-hidden">
                             <img src="images/product_magsafe_powerbank.jpg" alt="10,000mAh MagSafe PowerBank" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" width="1024" height="1024" decoding="async" loading="lazy">
-                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-xs text-white font-tech text-[10px] font-bold shadow-xs">BORZO DISPATCH</span>
+                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-emerald-700/95 backdrop-blur-sm text-white font-tech text-[10px] font-bold shadow-sm">BORZO DISPATCH</span>
                         </div>
                         <div>
                             <div class="text-[11px] font-bold text-slate-600 uppercase tracking-wider">Fast Power</div>
@@ -330,8 +415,9 @@
                 <a href="demo.html" class="hover:text-orange-700 transition">Live Demo</a>
                 <a href="about.html" class="hover:text-orange-700 transition">About Us</a>
                 <a href="privacy-policy.html" class="hover:text-orange-700 transition">Privacy Policy</a>
-                <a href="terms-of-service.html" class="hover:text-orange-700 transition">Terms</a>
-                <a href="refund-policy.html" class="hover:text-orange-700 transition">Refunds</a>
+                <a href="data-deletion.html" class="hover:text-orange-700 transition">Data Deletion</a>
+                <a href="terms-of-service.html" class="hover:text-orange-700 transition">Terms of Service</a>
+                <a href="refund-policy.html" class="hover:text-orange-700 transition">Refund Policy</a>
             </div>
         </div>
     </footer>
@@ -701,24 +787,27 @@
             const storePhone = merchantInfo.whatsapp_support || '9820011998';
             const storeBrand = merchantInfo.business_name || 'Store Manager';
 
-            try {
-                const response = await fetch('/api/borzo-dispatch', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: 'create',
-                        order_ref: orderData.orderRef,
-                        pickup: { address: storePickupAddr, phone: storePhone, name: storeBrand },
-                        dropoff: { address: orderData.address, phone: clean10Digits, name: orderData.name },
-                        matter: orderData.item.name,
-                        weight: 1.0
-                    })
-                });
-                if (response.ok) {
-                    dispatchRes = await response.json();
+            const isLocalStatic = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port !== '8000';
+            if (!isLocalStatic) {
+                try {
+                    const response = await fetch('/api/borzo-dispatch', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            action: 'create',
+                            order_ref: orderData.orderRef,
+                            pickup: { address: storePickupAddr, phone: storePhone, name: storeBrand },
+                            dropoff: { address: orderData.address, phone: clean10Digits, name: orderData.name },
+                            matter: orderData.item.name,
+                            weight: 1.0
+                        })
+                    });
+                    if (response.ok) {
+                        dispatchRes = await response.json();
+                    }
+                } catch (err) {
+                    console.warn('Borzo serverless dispatch fallback:', err);
                 }
-            } catch (err) {
-                console.warn('Borzo serverless dispatch fallback:', err);
             }
 
             // Graceful fallback to simulated response if serverless returns error or not running
@@ -862,14 +951,51 @@
             }, 620);
         }
 
-        // Backdrop click & Escape key close for Storefront Modals
+        // Backdrop click, dropdowns & Escape key close for Storefront Modals
         document.addEventListener('DOMContentLoaded', () => {
+            const dropdownParents = document.querySelectorAll('.home-dropdown-parent, .products-dropdown-parent, .dropdown-parent');
+            const closeAllDropdowns = () => {
+                dropdownParents.forEach((p) => {
+                    p.classList.remove('active');
+                    const b = p.querySelector('button[aria-expanded]');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                });
+            };
+            dropdownParents.forEach((parent) => {
+                const triggerBtn = parent.querySelector('button[aria-expanded]');
+                if (triggerBtn) {
+                    triggerBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const nextOpen = !parent.classList.contains('active');
+                        closeAllDropdowns();
+                        if (nextOpen) {
+                            parent.classList.add('active');
+                            triggerBtn.setAttribute('aria-expanded', 'true');
+                        }
+                    });
+                }
+                parent.addEventListener('mouseenter', () => {
+                    parent.classList.add('active');
+                    if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'true');
+                });
+                parent.addEventListener('mouseleave', () => {
+                    parent.classList.remove('active');
+                    if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false');
+                });
+            });
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.home-dropdown-parent, .products-dropdown-parent, .dropdown-parent')) {
+                    closeAllDropdowns();
+                }
+            });
+
             const checkoutM = document.getElementById('checkoutModal');
             const upiM = document.getElementById('upiModal');
             if (checkoutM) checkoutM.addEventListener('click', (e) => { if (e.target === checkoutM) closeCheckoutModal(); });
             if (upiM) upiM.addEventListener('click', (e) => { if (e.target === upiM) closeUpiModal(); });
             document.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape') return;
+                closeAllDropdowns();
                 if (upiM && !upiM.classList.contains('hidden')) { closeUpiModal(); return; }
                 if (checkoutM && !checkoutM.classList.contains('hidden')) { closeCheckoutModal(); }
             });

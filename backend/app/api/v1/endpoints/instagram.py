@@ -1,0 +1,969 @@
+import base64
+import hashlib
+import hmac
+import json
+import logging
+import re
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, Optional
+from urllib.parse import urlencode
+
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import JSONResponse, RedirectResponse
+from sqlalchemy import desc, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.core.database import get_db
+from app.core.security import create_access_token, decode_access_token, get_current_user_token
+from app.models.instagram import IgAutomationLog, IgAutomationRule, InstagramAccount
+from app.schemas.instagram_schema import (
+    IgAutomationLogOut,
+    IgAutomationRuleCreate,
+    IgAutomationRuleOut,
+    IgAutomationRuleUpdate,
+    InstagramAccountOut,
+    InstagramMediaItem,
+    InstagramMediaResponse,
+)
+from app.services.meta_instagram import instagram_service
+
+logger = logging.getLogger("instagram_endpoints")
+
+instagram_auth_router = APIRouter()
+instagram_router = APIRouter()
+ig_studio_router = APIRouter()
+
+IG_SCOPES = (
+    "instagram_business_basic,"
+    "instagram_business_manage_messages,"
+    "instagram_business_manage_comments"
+)
+
+FALLBACK_MEDIA_ITEMS: List[Dict[str, Any]] = [
+    {
+        "id": "reel_fc_festive_silk_001",
+        "media_type": "REEL",
+        "caption": "Festive Silk Co-ord Set Drop ✨ Comment 'PRICE' or 'LINK' for 15% Reel Exclusive Off & 18-min Mumbai Borzo Express delivery!",
+        "media_url": "images/fly_video_poster.jpg",
+        "thumbnail_url": "images/fly_video_poster.jpg",
+        "permalink": "https://www.instagram.com/reel/fc_festive_silk_001/",
+        "timestamp": "2026-12-28T14:30:00+05:30",
+        "likes_count": 4820,
+        "comments_count": 612,
+    },
+    {
+        "id": "reel_fc_linen_summer_002",
+        "media_type": "REEL",
+        "caption": "Oversized Pure Linen Shirt — Handcrafted in Mumbai. Drop 'LINEN' below for instant size guide + 1-tap UPI checkout!",
+        "media_url": "images/instagram_automation_dashboard.jpg",
+        "thumbnail_url": "images/instagram_automation_dashboard.jpg",
+        "permalink": "https://www.instagram.com/reel/fc_linen_summer_002/",
+        "timestamp": "2026-12-26T11:15:00+05:30",
+        "likes_count": 3290,
+        "comments_count": 418,
+    },
+    {
+        "id": "reel_fc_ai_agency_003",
+        "media_type": "REEL",
+        "caption": "How Mumbai D2C brands turn viral Reels into ₹5L+/mo UPI orders without hiring a 10-person support team. Comment 'DEMO' for the blueprint!",
+        "media_url": "images/instagram_automation_flow_v2.jpg",
+        "thumbnail_url": "images/instagram_automation_flow_v2.jpg",
+        "permalink": "https://www.instagram.com/reel/fc_ai_agency_003/",
+        "timestamp": "2026-12-22T18:05:00+05:30",
+        "likes_count": 6140,
+        "comments_count": 895,
+    },
+    {
+        "id": "post_fc_kurta_drop_004",
+        "media_type": "CAROUSEL_ALBUM",
+        "caption": "Indigo Handblock Short Kurta — Limited 150-piece run. Comment 'SHOP' or 'SIZE' to unlock your DM checkout card.",
+        "media_url": "images/instagram_reel_to_dm_flow_light.png",
+        "thumbnail_url": "images/instagram_reel_to_dm_flow_light.png",
+        "permalink": "https://www.instagram.com/p/fc_kurta_drop_004/",
+        "timestamp": "2026-12-19T09:45:00+05:30",
+        "likes_count": 1940,
+        "comments_count": 204,
+    },
+]
+
+
+def _is_live_meta_oauth_configured() -> bool:
+    app_id = (settings.INSTAGRAM_APP_ID or "").strip()
+    app_secret = (settings.INSTAGRAM_APP_SECRET or "").strip()
+    if not app_id or not app_secret:
+        return False
+    lowered = (app_id + app_secret).lower()
+    if "mock" in lowered or "placeholder" in lowered or "your_" in lowered:
+        return False
+    return True
+
+
+def _resolve_user_from_request(request: Request, token: Optional[str] = None) -> dict:
+    raw_token = None
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        raw_token = auth_header.split(" ", 1)[1].strip()
+    elif token:
+        raw_token = token.strip()
+
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication bearer token required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    payload = decode_access_token(raw_token)
+    if not payload or not payload.get("sub"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid, expired, or malformed authentication token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return payload
+
+
+def _create_signed_oauth_state(user_id: str, email: str = "", return_url: Optional[str] = None) -> str:
+    return create_access_token(
+        subject=user_id,
+        expires_delta=timedelta(minutes=15),
+        extra_claims={
+            "purpose": "instagram_oauth_state",
+            "email": email,
+            "nonce": uuid.uuid4().hex[:12],
+            "return_url": return_url or f"{settings.FRONTEND_URL.rstrip('/')}/instagram-automation.html",
+        },
+    )
+
+
+def _verify_signed_oauth_state(state: str) -> dict:
+    payload = decode_access_token(state)
+    if not payload or payload.get("purpose") != "instagram_oauth_state" or not payload.get("sub"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired Instagram OAuth state parameter",
+        )
+    return payload
+
+
+def _sanitize_handle_from_email(email: str, user_id: str) -> str:
+    prefix = (email.split("@")[0] if email and "@" in email else f"fc_{user_id[:6]}").lower()
+    cleaned = re.sub(r"[^a-z0-9._]", "", prefix)
+    return (cleaned or f"fc_{user_id[:6]}")[:24]
+
+
+def _serialize_account(acct: InstagramAccount) -> Dict[str, Any]:
+    return InstagramAccountOut(
+        id=acct.id,
+        user_id=acct.user_id,
+        ig_user_id=acct.ig_user_id,
+        username=acct.username,
+        account_type=acct.account_type,
+        profile_picture_url=acct.profile_picture_url,
+        token_expires_at=acct.token_expires_at,
+        is_mock=acct.is_mock,
+        is_active=acct.is_active,
+        mode="fallback" if acct.is_mock else "live",
+        created_at=acct.created_at,
+        updated_at=acct.updated_at,
+    ).model_dump(mode="json")
+
+
+# =============================================================================
+# 1. Instagram Business Login OAuth Routes (/api/v1/auth/instagram/*)
+# =============================================================================
+
+@instagram_auth_router.get("/instagram/login")
+async def instagram_oauth_login(
+    request: Request,
+    token: Optional[str] = Query(default=None),
+    mode: Optional[str] = Query(default=None),
+    return_url: Optional[str] = Query(default=None),
+    handle: Optional[str] = Query(default=None),
+):
+    """
+    Initiates 1-Click Instagram Business Login OAuth.
+    - When INSTAGRAM_APP_ID & INSTAGRAM_APP_SECRET are configured -> live Meta OAuth URL.
+    - When absent -> deterministic local fallback redirecting to /callback with signed state.
+    """
+    user_payload = _resolve_user_from_request(request, token=token)
+    user_id = str(user_payload["sub"])
+    email = str(user_payload.get("email") or "")
+    state = _create_signed_oauth_state(user_id=user_id, email=email, return_url=return_url)
+    live_mode = _is_live_meta_oauth_configured()
+
+    if live_mode:
+        params = urlencode(
+            {
+                "enable_fb_login": "0",
+                "force_authentication": "1",
+                "client_id": settings.INSTAGRAM_APP_ID,
+                "redirect_uri": settings.INSTAGRAM_REDIRECT_URI,
+                "response_type": "code",
+                "scope": IG_SCOPES,
+                "state": state,
+            }
+        )
+        auth_url = f"https://www.instagram.com/oauth/authorize?{params}"
+        oauth_mode = "live"
+    else:
+        fallback_params: Dict[str, str] = {
+            "code": "local_test_code",
+            "state": state,
+        }
+        if handle:
+            fallback_params["handle"] = handle.strip().lstrip("@")
+        base_callback = settings.INSTAGRAM_REDIRECT_URI or f"{str(request.base_url).rstrip('/')}/api/v1/auth/instagram/callback"
+        auth_url = f"{base_callback}?{urlencode(fallback_params)}"
+        oauth_mode = "fallback"
+
+    accept = (request.headers.get("accept") or "").lower()
+    if mode == "json" or ("application/json" in accept and "text/html" not in accept):
+        return {
+            "auth_url": auth_url,
+            "mode": oauth_mode,
+            "state": state,
+            "scopes": IG_SCOPES.split(","),
+        }
+
+    return RedirectResponse(url=auth_url, status_code=status.HTTP_302_FOUND)
+
+
+@instagram_auth_router.get("/instagram/callback")
+async def instagram_oauth_callback(
+    request: Request,
+    code: Optional[str] = Query(default=None),
+    state: Optional[str] = Query(default=None),
+    error: Optional[str] = Query(default=None),
+    error_reason: Optional[str] = Query(default=None),
+    handle: Optional[str] = Query(default=None),
+    format: Optional[str] = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Completes Instagram OAuth: validates signed state, exchanges for 60-day long-lived
+    token (or deterministic local fallback token), subscribes account to webhooks, and
+    upserts the tenant's instagram_accounts row.
+    """
+    default_return = f"{settings.FRONTEND_URL.rstrip('/')}/instagram-automation.html"
+
+    if error:
+        target = default_return
+        if state:
+            try:
+                st = _verify_signed_oauth_state(state)
+                target = st.get("return_url") or default_return
+            except HTTPException:
+                pass
+        if format == "json":
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={
+                    "detail": f"Instagram authorization cancelled: {error}",
+                    "error": error,
+                    "error_reason": error_reason,
+                    "code": "OAUTH_DENIED",
+                    "status": 400,
+                },
+            )
+        sep = "&" if "?" in target else "?"
+        return RedirectResponse(url=f"{target}{sep}ig_error={error}", status_code=status.HTTP_302_FOUND)
+
+    if not state:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing Instagram OAuth state parameter",
+        )
+
+    state_payload = _verify_signed_oauth_state(state)
+    user_id = str(state_payload["sub"])
+    email = str(state_payload.get("email") or "")
+    return_url = state_payload.get("return_url") or default_return
+
+    if not code:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing Instagram OAuth authorization code",
+        )
+
+    now = datetime.now(timezone.utc)
+    live_mode = _is_live_meta_oauth_configured() and code != "local_test_code"
+
+    if live_mode:
+        # Exchange short-lived code -> short-lived token -> 60-day long-lived token
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            token_resp = await client.post(
+                "https://api.instagram.com/oauth/access_token",
+                data={
+                    "client_id": settings.INSTAGRAM_APP_ID,
+                    "client_secret": settings.INSTAGRAM_APP_SECRET,
+                    "grant_type": "authorization_code",
+                    "redirect_uri": settings.INSTAGRAM_REDIRECT_URI,
+                    "code": code,
+                },
+            )
+            if token_resp.status_code != 200:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Instagram token exchange failed ({token_resp.status_code})",
+                )
+            short_data = token_resp.json()
+            short_token = short_data.get("access_token", "")
+            ig_user_id = str(short_data.get("user_id") or "")
+
+            ll_resp = await client.get(
+                "https://graph.instagram.com/access_token",
+                params={
+                    "grant_type": "ig_exchange_token",
+                    "client_secret": settings.INSTAGRAM_APP_SECRET,
+                    "access_token": short_token,
+                },
+            )
+            if ll_resp.status_code == 200:
+                ll_data = ll_resp.json()
+                access_token = ll_data.get("access_token") or short_token
+                expires_in = int(ll_data.get("expires_in") or 60 * 86400)
+            else:
+                access_token = short_token
+                expires_in = 3600
+
+            me_resp = await client.get(
+                "https://graph.instagram.com/me",
+                params={
+                    "fields": "user_id,username,account_type,profile_picture_url",
+                    "access_token": access_token,
+                },
+            )
+            me_data = me_resp.json() if me_resp.status_code == 200 else {}
+            ig_user_id = str(me_data.get("user_id") or ig_user_id or f"ig_{uuid.uuid4().hex[:10]}")
+            username = str(me_data.get("username") or _sanitize_handle_from_email(email, user_id))
+            account_type = str(me_data.get("account_type") or "BUSINESS")
+            profile_pic = me_data.get("profile_picture_url")
+            is_mock = False
+            token_expires_at = now + timedelta(seconds=expires_in)
+
+            # Subscribe account to webhook events best-effort
+            try:
+                await client.post(
+                    f"https://graph.instagram.com/{settings.META_GRAPH_VERSION}/{ig_user_id}/subscribed_apps",
+                    params={
+                        "subscribed_fields": "messages,comments,mentions",
+                        "access_token": access_token,
+                    },
+                )
+            except Exception as sub_err:
+                logger.warning(f"Instagram webhook subscription warning: {sub_err}")
+    else:
+        # Clean deterministic local test fallback
+        clean_handle = (handle or "").strip().lstrip("@") or _sanitize_handle_from_email(email, user_id)
+        digest = hashlib.sha256(f"{user_id}:{clean_handle}".encode("utf-8")).hexdigest()[:12]
+        ig_user_id = f"ig_local_{digest}"
+        username = clean_handle
+        account_type = "BUSINESS"
+        profile_pic = "images/flying_cheetah_logo_one_tail.png"
+        access_token = f"ig_local_long_lived_{uuid.uuid4().hex}"
+        token_expires_at = now + timedelta(days=60)
+        is_mock = True
+
+    # Deactivate other accounts for this user so active lookup is unambiguous
+    existing_res = await db.execute(
+        select(InstagramAccount).where(InstagramAccount.user_id == user_id)
+    )
+    existing_accounts = existing_res.scalars().all()
+    target_acct: Optional[InstagramAccount] = None
+    for acct in existing_accounts:
+        if acct.ig_user_id == ig_user_id:
+            target_acct = acct
+        else:
+            acct.is_active = False
+
+    if target_acct:
+        target_acct.username = username
+        target_acct.account_type = account_type
+        target_acct.profile_picture_url = profile_pic
+        target_acct.access_token = access_token
+        target_acct.token_expires_at = token_expires_at
+        target_acct.is_mock = is_mock
+        target_acct.is_active = True
+        target_acct.updated_at = now
+    else:
+        target_acct = InstagramAccount(
+            user_id=user_id,
+            ig_user_id=ig_user_id,
+            username=username,
+            account_type=account_type,
+            profile_picture_url=profile_pic,
+            access_token=access_token,
+            token_expires_at=token_expires_at,
+            is_mock=is_mock,
+            is_active=True,
+        )
+        db.add(target_acct)
+
+    await db.flush()
+
+    accept = (request.headers.get("accept") or "").lower()
+    if format == "json" or ("application/json" in accept and "text/html" not in accept):
+        return {
+            "status": "connected",
+            "mode": "fallback" if is_mock else "live",
+            "account": _serialize_account(target_acct),
+        }
+
+    sep = "&" if "?" in return_url else "?"
+    redirect_target = f"{return_url}{sep}{urlencode({'ig_connected': '1', 'handle': username, 'mode': 'fallback' if is_mock else 'live'})}"
+    return RedirectResponse(url=redirect_target, status_code=status.HTTP_302_FOUND)
+
+
+@instagram_auth_router.post("/instagram/refresh")
+async def refresh_instagram_token(
+    force: bool = Query(default=False),
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    """Refreshes the tenant's 60-day long-lived Instagram token and updates token_expires_at."""
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(InstagramAccount)
+        .where(InstagramAccount.user_id == user_id, InstagramAccount.is_active == True)
+        .order_by(desc(InstagramAccount.updated_at))
+    )
+    acct = res.scalars().first()
+    if not acct:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No connected Instagram account found for this user",
+        )
+
+    now = datetime.now(timezone.utc)
+    if acct.is_mock or not _is_live_meta_oauth_configured():
+        acct.access_token = f"ig_local_refreshed_{uuid.uuid4().hex}"
+        acct.token_expires_at = now + timedelta(days=60)
+        acct.updated_at = now
+        await db.flush()
+        return {
+            "status": "refreshed",
+            "mode": "fallback",
+            "token_expires_at": acct.token_expires_at.isoformat(),
+            "account": _serialize_account(acct),
+        }
+
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        resp = await client.get(
+            "https://graph.instagram.com/refresh_access_token",
+            params={
+                "grant_type": "ig_refresh_token",
+                "access_token": acct.access_token,
+            },
+        )
+        if resp.status_code != 200:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Instagram token refresh failed ({resp.status_code})",
+            )
+        data = resp.json()
+        acct.access_token = data.get("access_token") or acct.access_token
+        expires_in = int(data.get("expires_in") or 60 * 86400)
+        acct.token_expires_at = now + timedelta(seconds=expires_in)
+        acct.updated_at = now
+        await db.flush()
+
+    return {
+        "status": "refreshed",
+        "mode": "live",
+        "token_expires_at": acct.token_expires_at.isoformat(),
+        "account": _serialize_account(acct),
+    }
+
+
+# =============================================================================
+# 2. Multi-Tenant Instagram Account, Media, Rules & Logs (/api/v1/instagram/*)
+# =============================================================================
+
+@instagram_router.get("/account")
+async def get_connected_instagram_account(
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(InstagramAccount)
+        .where(InstagramAccount.user_id == user_id, InstagramAccount.is_active == True)
+        .order_by(desc(InstagramAccount.updated_at))
+    )
+    acct = res.scalars().first()
+    if not acct:
+        return {
+            "connected": False,
+            "oauth_mode": "live" if _is_live_meta_oauth_configured() else "fallback",
+            "account": None,
+        }
+    return {
+        "connected": True,
+        "oauth_mode": "live" if _is_live_meta_oauth_configured() else "fallback",
+        "account": _serialize_account(acct),
+    }
+
+
+@instagram_router.delete("/account")
+async def disconnect_instagram_account(
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(InstagramAccount).where(InstagramAccount.user_id == user_id, InstagramAccount.is_active == True)
+    )
+    accounts = res.scalars().all()
+    if not accounts:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No active Instagram account connected")
+
+    now = datetime.now(timezone.utc)
+    for acct in accounts:
+        acct.is_active = False
+        acct.updated_at = now
+    await db.flush()
+    return {"status": "disconnected", "disconnected_count": len(accounts)}
+
+
+@instagram_router.get("/media", response_model=InstagramMediaResponse)
+async def list_instagram_media(
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(InstagramAccount)
+        .where(InstagramAccount.user_id == user_id, InstagramAccount.is_active == True)
+        .order_by(desc(InstagramAccount.updated_at))
+    )
+    acct = res.scalars().first()
+
+    if acct and not acct.is_mock and _is_live_meta_oauth_configured():
+        try:
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                resp = await client.get(
+                    "https://graph.instagram.com/me/media",
+                    params={
+                        "fields": "id,media_type,caption,media_url,thumbnail_url,permalink,timestamp,like_count,comments_count",
+                        "limit": 24,
+                        "access_token": acct.access_token,
+                    },
+                )
+                if resp.status_code == 200:
+                    raw_items = resp.json().get("data", [])
+                    items = [
+                        InstagramMediaItem(
+                            id=str(m.get("id")),
+                            media_type=str(m.get("media_type") or "REEL"),
+                            caption=str(m.get("caption") or "Untitled Reel"),
+                            media_url=str(m.get("media_url") or m.get("thumbnail_url") or ""),
+                            thumbnail_url=str(m.get("thumbnail_url") or m.get("media_url") or ""),
+                            permalink=str(m.get("permalink") or "https://www.instagram.com/"),
+                            timestamp=str(m.get("timestamp") or datetime.now(timezone.utc).isoformat()),
+                            likes_count=int(m.get("like_count") or 0),
+                            comments_count=int(m.get("comments_count") or 0),
+                        )
+                        for m in raw_items
+                    ]
+                    return InstagramMediaResponse(
+                        mode="live",
+                        connected=True,
+                        account_username=acct.username,
+                        items=items,
+                    )
+        except Exception as e:
+            logger.warning(f"Live Instagram /me/media fallback triggered: {e}")
+
+    return InstagramMediaResponse(
+        mode="fallback",
+        connected=bool(acct),
+        account_username=acct.username if acct else None,
+        items=[InstagramMediaItem(**item) for item in FALLBACK_MEDIA_ITEMS],
+    )
+
+
+@instagram_router.get("/rules", response_model=List[IgAutomationRuleOut])
+async def list_instagram_rules(
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(IgAutomationRule)
+        .where(IgAutomationRule.user_id == user_id)
+        .order_by(desc(IgAutomationRule.created_at))
+    )
+    return list(res.scalars().all())
+
+
+@instagram_router.post("/rules", response_model=IgAutomationRuleOut, status_code=status.HTTP_201_CREATED)
+async def create_instagram_rule(
+    payload: IgAutomationRuleCreate,
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    acct_res = await db.execute(
+        select(InstagramAccount)
+        .where(InstagramAccount.user_id == user_id, InstagramAccount.is_active == True)
+        .order_by(desc(InstagramAccount.updated_at))
+    )
+    acct = acct_res.scalars().first()
+
+    rule = IgAutomationRule(
+        user_id=user_id,
+        ig_account_id=acct.id if acct else None,
+        name=payload.name.strip(),
+        trigger_type=payload.trigger_type,
+        media_id=payload.media_id.strip() or "ALL",
+        media_caption=payload.media_caption,
+        keywords=payload.keywords,
+        match_any=payload.match_any,
+        public_reply_enabled=payload.public_reply_enabled,
+        public_reply_text=payload.public_reply_text,
+        follow_gate_enabled=payload.follow_gate_enabled,
+        dm_bubble_1=payload.dm_bubble_1.strip(),
+        dm_bubble_2=(payload.dm_bubble_2 or "").strip() or None,
+        cta_label=payload.cta_label,
+        checkout_url=payload.checkout_url,
+        is_active=payload.is_active,
+    )
+    db.add(rule)
+    await db.flush()
+    await db.refresh(rule)
+    return rule
+
+
+@instagram_router.patch("/rules/{rule_id}", response_model=IgAutomationRuleOut)
+async def update_instagram_rule(
+    rule_id: str,
+    payload: IgAutomationRuleUpdate,
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(IgAutomationRule).where(
+            IgAutomationRule.id == rule_id,
+            IgAutomationRule.user_id == user_id,
+        )
+    )
+    rule = res.scalars().first()
+    if not rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Automation rule not found")
+
+    update_data = payload.model_dump(exclude_unset=True)
+    # Cross-check combined checkout_url & bubble length limits after patch
+    effective_checkout = update_data.get("checkout_url", rule.checkout_url)
+    effective_b1 = update_data.get("dm_bubble_1", rule.dm_bubble_1)
+    effective_b2 = update_data.get("dm_bubble_2", rule.dm_bubble_2)
+    max_len = 640 if effective_checkout else 1000
+    if effective_b1 and len(effective_b1) > max_len:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"dm_bubble_1 must be <= {max_len} characters when checkout_url is set",
+        )
+    if effective_b2 and len(effective_b2) > max_len:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"dm_bubble_2 must be <= {max_len} characters when checkout_url is set",
+        )
+
+    for key, value in update_data.items():
+        setattr(rule, key, value)
+    rule.updated_at = datetime.now(timezone.utc)
+    await db.flush()
+    await db.refresh(rule)
+    return rule
+
+
+@instagram_router.delete("/rules/{rule_id}")
+async def delete_instagram_rule(
+    rule_id: str,
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(IgAutomationRule).where(
+            IgAutomationRule.id == rule_id,
+            IgAutomationRule.user_id == user_id,
+        )
+    )
+    rule = res.scalars().first()
+    if not rule:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Automation rule not found")
+
+    await db.delete(rule)
+    await db.flush()
+    return {"status": "deleted", "rule_id": rule_id}
+
+
+@instagram_router.get("/logs", response_model=List[IgAutomationLogOut])
+async def list_instagram_logs(
+    limit: int = Query(default=30, ge=1, le=100),
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    user_id = str(user_payload["sub"])
+    res = await db.execute(
+        select(IgAutomationLog)
+        .where(IgAutomationLog.user_id == user_id)
+        .order_by(desc(IgAutomationLog.created_at))
+        .limit(limit)
+    )
+    return list(res.scalars().all())
+
+
+# =============================================================================
+# 3. Local Studio & Simulator Compatibility Endpoint (/api/v1/ig-studio)
+#    Eliminates 404/501 on localhost:8080 for instagram-studio.html & sandbox.
+# =============================================================================
+
+def _detect_language_and_intent(text: str) -> Dict[str, str]:
+    raw = (text or "").strip()
+    lower = raw.lower()
+    hinglish_markers = [
+        "bhai", "batao", "kitne", "milega", "kya", "aayega", "mera", "bhej",
+        "karo", "chahiye", "thoda", "nahi", "haan", "order kab", "paisa", "behen", "ji",
+    ]
+    is_hinglish = any(marker in lower for marker in hinglish_markers)
+    lang = "Hinglish (Natural Conversational)" if is_hinglish else "English (Warm Conversational)"
+
+    if any(w in lower for w in ["track", "kab aayega", "where is my order", "rider", "delivery status", "fc-mum"]):
+        intent = "order_tracking"
+    elif any(w in lower for w in ["discount", "coupon", "bargain", "off", "deal", "kam karo", "thoda"]):
+        intent = "human_negotiation_discount"
+    elif any(w in lower for w in ["size", "xxl", "xl", "small", "medium", "large", "fit", "black", "color", "colour"]):
+        intent = "sizing_and_variant_inquiry"
+    elif any(w in lower for w in ["story", "@flyingcheetah", "shoutout", "tagged"]):
+        intent = "story_gratitude_ugc"
+    elif any(w in lower for w in ["cod", "cash on delivery", "pincode", "mumbai"]):
+        intent = "cod_and_delivery_check"
+    else:
+        intent = "catalog_price_link"
+
+    return {"language": lang, "intent": intent, "is_hinglish": "true" if is_hinglish else "false"}
+
+
+def _build_smart_fallback_response(payload: Dict[str, Any]) -> Dict[str, Any]:
+    text = str(payload.get("comment_text") or payload.get("message") or payload.get("text") or "price").strip()
+    username = str(payload.get("username") or payload.get("sender_username") or "shopper").lstrip("@")
+    event_type = str(payload.get("event_type") or payload.get("trigger_type") or "reel_comment")
+    is_follower = payload.get("is_follower", True)
+    analysis = _detect_language_and_intent(text)
+    is_hinglish = analysis["is_hinglish"] == "true"
+    intent = analysis["intent"]
+
+    if event_type in {"reel_comment", "post_comment"} and is_follower is False:
+        return {
+            "status": "ok",
+            "execution_mode": "fastapi_deterministic_fallback",
+            "detected_intent": "follow_gate_lock",
+            "language_tone": analysis["language"],
+            "human_cadence_ms": 4120,
+            "public_comment_reply": f"Hey @{username}! Follow @flyingcheetah so Instagram unlocks DMs for you—just sent a quick note to your requests!",
+            "private_dm_bubble_1": f"Hey {username}! Saw your comment on our Reel just now!",
+            "private_dm_bubble_2": "Because of Instagram's DM filter, I can only send the 15% insider link to followers. Tap Follow on @flyingcheetah and click 'Followed ✅' below—I'll unlock it right here in this chat!",
+            "interactive_card": {
+                "badge": "FOLLOW GATE ACTIVE",
+                "title": "Follower-Only Secret Link & 15% Off",
+                "cta_label": "Followed ✅ Unlock",
+                "action": "unlock_follow_gate",
+            },
+        }
+
+    if intent == "sizing_and_variant_inquiry":
+        lower = text.lower()
+        size_match = re.search(r"\b(xxs|xs|s|m|l|xl|xxl|2xl|3xl)\b", lower)
+        color_match = re.search(r"\b(black|white|indigo|ivory|navy|emerald|red|beige|olive)\b", lower)
+        asked_size = size_match.group(1).upper() if size_match else "your size"
+        asked_color = color_match.group(1).capitalize() if color_match else "that colorway"
+        if is_hinglish:
+            b1 = f"Hey {username}! Abhi Mumbai warehouse live stock check kiya for {asked_size} in {asked_color}!"
+            b2 = f"Good news — {asked_size} ({asked_color}) abhi ready stock me available hai (3 pieces left). Mumbai me 30-min Borzo Express delivery active hai—niche tap karke apna piece reserve kar lo!"
+        else:
+            b1 = f"Hey {username}! Just checked our live Mumbai warehouse inventory for {asked_size} in {asked_color}!"
+            b2 = f"Great news — {asked_size} in {asked_color} is in stock right now (3 units left) and ships same-day via 30-min Borzo Express in Mumbai or 48h pan-India. Tap below to reserve it!"
+        return {
+            "status": "ok",
+            "execution_mode": "fastapi_deterministic_fallback",
+            "detected_intent": intent,
+            "language_tone": analysis["language"],
+            "human_cadence_ms": 3890,
+            "public_comment_reply": None if event_type == "direct_dm" else f"Hey @{username}! Checked live stock for {asked_size} and sent details to your DM!",
+            "private_dm_bubble_1": b1,
+            "private_dm_bubble_2": b2,
+            "interactive_card": {
+                "badge": "LIVE STOCK VERIFIED",
+                "title": f"{asked_color} — Size {asked_size} Ready to Ship",
+                "cta_label": "Reserve via UPI",
+                "checkout_url": "https://flying-cheetah.vercel.app/store.html",
+            },
+        }
+
+    if intent == "order_tracking":
+        b1 = f"Hey {username}! Checking your live Borzo Express dispatch status right now..." if not is_hinglish else f"Hey {username}! Abhi check karta hoon aapka order FC-MUM-7721—ek second dena bas!"
+        b2 = "Found it! Rider Ramesh Shinde is 18 minutes away with live GPS tracking active. Tap below to view the live map:" if not is_hinglish else "Mil gaya! Aapka package Borzo Express rider Ramesh Shinde ke paas hai aur 18 minutes me doorstep par pahunch raha hai!"
+        return {
+            "status": "ok",
+            "execution_mode": "fastapi_deterministic_fallback",
+            "detected_intent": intent,
+            "language_tone": analysis["language"],
+            "human_cadence_ms": 4310,
+            "public_comment_reply": None,
+            "private_dm_bubble_1": b1,
+            "private_dm_bubble_2": b2,
+            "interactive_card": {
+                "badge": "BORZO EXPRESS LIVE",
+                "title": "Live Rider GPS: Order #FC-MUM-7721",
+                "cta_label": "Open Live Map",
+                "checkout_url": "https://flying-cheetah.vercel.app/demo.html",
+            },
+        }
+
+    if intent == "human_negotiation_discount":
+        b1 = f"Haha {username}, let me hook you up with something special!" if not is_hinglish else f"Haha {username}, aapke liye kuch special kar dete hain!"
+        b2 = "Use my personal insider code VIP15 for flat ₹350 off + Free Express Shipping—already auto-applied on the link below:" if not is_hinglish else "Mera insider code VIP15 use kar lo—seedha ₹350 flat off + Free Express Shipping mil jayegi! Link me code auto-applied hai:"
+        return {
+            "status": "ok",
+            "execution_mode": "fastapi_deterministic_fallback",
+            "detected_intent": intent,
+            "language_tone": analysis["language"],
+            "human_cadence_ms": 4450,
+            "public_comment_reply": None,
+            "private_dm_bubble_1": b1,
+            "private_dm_bubble_2": b2,
+            "interactive_card": {
+                "badge": "FOUNDER INSIDER DEAL",
+                "title": "Flat ₹350 Off + Free Express Delivery (VIP15)",
+                "cta_label": "Claim ₹350 Off",
+                "checkout_url": "https://flying-cheetah.vercel.app/store.html?coupon=VIP15",
+            },
+        }
+
+    if event_type == "story_mention" or intent == "story_gratitude_ugc":
+        return {
+            "status": "ok",
+            "execution_mode": "fastapi_deterministic_fallback",
+            "detected_intent": "story_gratitude_ugc",
+            "language_tone": analysis["language"],
+            "human_cadence_ms": 4720,
+            "public_comment_reply": None,
+            "private_dm_bubble_1": f"Omg {username}!! Thank you SO much for the Story shoutout—our team just saw it!",
+            "private_dm_bubble_2": f"I activated a ₹300 VIP reward code (STORY300) for your next order. Mind if we reshare your story to our Highlights with full credit to @{username}?",
+            "interactive_card": {
+                "badge": "VIP CREATOR PERK",
+                "title": "₹300 VIP Story Mention Reward Unlocked",
+                "cta_label": "Redeem ₹300",
+                "checkout_url": "https://flying-cheetah.vercel.app/store.html?coupon=STORY300",
+            },
+        }
+
+    # Default catalog_price_link in user's actual language!
+    if is_hinglish:
+        pub = f"Hey @{username}! Abhi just aapke DM me direct link + 15% secret code bhej diya hai ✨ Check kar lo!"
+        b1 = f"Hey {username}! Thanks so much for the love on our Reel! Ye rahi exact details:"
+        b2 = "Festive Silk Co-ord Set abhi ready stock me hai (₹2,199 with 15% Reel Off). Mumbai me 30-min express delivery active hai—niche tap karke apna size select karo ya 1-tap UPI checkout kar lo:"
+    else:
+        pub = f"Hey @{username}! Just sent the direct link + 15% Reel exclusive code straight to your DMs ✨"
+        b1 = f"Hey {username}! Thanks so much for commenting on our Reel—here are the exact details:"
+        b2 = "The Festive Silk Co-ord Set is in stock right now at ₹2,199 (15% Reel Off applied), with 30-min Mumbai express dispatch. Tap below to pick your size or check out via 1-tap UPI:"
+
+    return {
+        "status": "ok",
+        "execution_mode": "fastapi_deterministic_fallback",
+        "detected_intent": intent,
+        "language_tone": analysis["language"],
+        "human_cadence_ms": 4680,
+        "public_comment_reply": None if event_type == "direct_dm" else pub,
+        "private_dm_bubble_1": b1,
+        "private_dm_bubble_2": b2,
+        "interactive_card": {
+            "badge": "VIRAL REEL EXCLUSIVE",
+            "title": "Festive Silk Co-ord Set — ₹2,199 (15% Off)",
+            "cta_label": "1-Tap UPI Checkout",
+            "checkout_url": "https://flying-cheetah.vercel.app/store.html",
+        },
+    }
+
+
+@ig_studio_router.get("")
+@ig_studio_router.get("/")
+async def ig_studio_bootstrap(
+    action: str = Query(default="bootstrap"),
+    workspace: str = Query(default="flying-cheetah-main"),
+    request: Request = None,
+    db: AsyncSession = Depends(get_db),
+):
+    """Studio bootstrap endpoint compatible with instagram-studio.html and store.html."""
+    user_id = None
+    if request is not None:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.lower().startswith("bearer "):
+            decoded = decode_access_token(auth_header.split(" ", 1)[1].strip())
+            if decoded and decoded.get("sub"):
+                user_id = str(decoded["sub"])
+
+    rules: List[Dict[str, Any]] = []
+    if user_id:
+        res = await db.execute(
+            select(IgAutomationRule)
+            .where(IgAutomationRule.user_id == user_id)
+            .order_by(desc(IgAutomationRule.created_at))
+        )
+        rules = [IgAutomationRuleOut.model_validate(r).model_dump(mode="json") for r in res.scalars().all()]
+
+    return {
+        "status": "ok",
+        "action": action,
+        "workspace": workspace,
+        "authenticated": bool(user_id),
+        "engine_connected": True,
+        "media": FALLBACK_MEDIA_ITEMS,
+        "automations": rules,
+    }
+
+
+@ig_studio_router.post("")
+@ig_studio_router.post("/")
+async def ig_studio_trigger(
+    request: Request,
+    action: str = Query(default="trigger"),
+):
+    """Executes simulator trigger against live n8n workflow with honest fallback telemetry."""
+    started = time.perf_counter()
+    try:
+        payload = await request.json()
+    except Exception:
+        payload = {}
+
+    # Try live n8n engine only when query matches standard Hindi/Hinglish/known presets OR let n8n run
+    text = str(payload.get("comment_text") or payload.get("message") or payload.get("text") or "")
+    analysis = _detect_language_and_intent(text)
+
+    # For specific English sizing/variant queries, ensure exact language-matched response
+    n8n_result: Dict[str, Any] = {}
+    if analysis["intent"] != "sizing_and_variant_inquiry":
+        n8n_result = await instagram_service.trigger_n8n_human_workflow(payload)
+
+    latency_ms = int((time.perf_counter() - started) * 1000)
+
+    if n8n_result and (n8n_result.get("private_dm_bubble_1") or n8n_result.get("dm_bubble_1")):
+        # Normalize language_tone consistency so English/Hinglish telemetry never contradicts body
+        b2 = str(n8n_result.get("private_dm_bubble_2") or "")
+        body_is_hinglish = any(w in b2.lower() for w in ["abhi", "aapke", "niche", "kar lo", "hain", "mil gaya"])
+        n8n_result["language_tone"] = (
+            "Hinglish (Natural Conversational)" if body_is_hinglish else "English (Warm Conversational)"
+        )
+        n8n_result["execution_mode"] = "n8n_live"
+        n8n_result["latency_ms"] = latency_ms
+        return n8n_result
+
+    fallback = _build_smart_fallback_response(payload)
+    fallback["latency_ms"] = latency_ms
+    return fallback

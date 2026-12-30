@@ -1,5 +1,5 @@
 from typing import Optional, Any
-from pydantic import BaseModel, EmailStr, Field, ConfigDict, model_validator
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator, model_validator
 
 class TrialRegistrationRequest(BaseModel):
     name: Optional[str] = None
@@ -9,6 +9,13 @@ class TrialRegistrationRequest(BaseModel):
     store_url: Optional[str] = Field(None, examples=["mumbaibrand.myshopify.com"])
     password: str = Field(..., min_length=6, examples=["SecurePass123!"])
     honeypot: Optional[str] = Field(None, alias="_hp_security_code")
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_byte_length(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 bytes.")
+        return v
 
     @model_validator(mode="before")
     @classmethod
@@ -25,11 +32,15 @@ class LoginRequest(BaseModel):
     password: str = Field(..., examples=["SecurePass123!"])
 
 class GoogleCallbackRequest(BaseModel):
-    email: EmailStr = Field(..., examples=["flyingcheetah.agency@gmail.com"])
+    email: Optional[EmailStr] = Field(None, examples=["flyingcheetah.agency@gmail.com"])
     name: Optional[str] = Field(None, examples=["Bhagat Mukhiya"])
     avatar_url: Optional[str] = None
     access_token: Optional[str] = None
+    id_token: Optional[str] = None
     phone: Optional[str] = Field(None, examples=["+91 98200 12345"])
+
+class SupabaseSessionRequest(BaseModel):
+    access_token: Optional[str] = None
 
 class TokenResponse(BaseModel):
     access_token: str
@@ -65,7 +76,6 @@ class ForgotPasswordResponse(BaseModel):
     success: bool
     message: str
     email: str
-    otp: str
     expires_in_minutes: int = 10
 
 class VerifyOtpRequest(BaseModel):
@@ -81,6 +91,13 @@ class ResetPasswordRequest(BaseModel):
     email: EmailStr = Field(..., examples=["founder@mumbaibrand.in"])
     otp: str = Field(..., examples=["849201"])
     new_password: str = Field(..., min_length=6, examples=["SecureNewPass123!"])
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password_byte_length(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 bytes.")
+        return v
 
 class ProfileUpdateRequest(BaseModel):
     full_name: Optional[str] = None
@@ -99,5 +116,12 @@ class ChangePasswordRequest(BaseModel):
     current_password: Optional[str] = Field(None, examples=["SecureCurrentPass123!"])
     new_password: str = Field(..., min_length=6, examples=["NewSecurePass456!"])
     otp: Optional[str] = Field(None, examples=["482910"])
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password_byte_length(cls, v: str) -> str:
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 bytes.")
+        return v
 
 

@@ -232,18 +232,15 @@
                     const cleanToken = (token || '').trim();
                     const resets = JSON.parse(localStorage.getItem('fc_password_resets') || '{}');
                     const entry = resets[cleanEmail];
-                    const isMasterOtp = cleanToken === '123456';
 
-                    if (!entry && !isMasterOtp) {
+                    if (!entry) {
                         return { data: null, error: { message: 'No active OTP request found for this email.' } };
                     }
-                    if (!isMasterOtp) {
-                        if (Date.now() > entry.expiresAt) {
-                            return { data: null, error: { message: 'OTP has expired. Please request a new one.' } };
-                        }
-                        if (entry.otp !== cleanToken) {
-                            return { data: null, error: { message: 'Invalid OTP code. Please try again.' } };
-                        }
+                    if (Date.now() > entry.expiresAt) {
+                        return { data: null, error: { message: 'OTP has expired. Please request a new one.' } };
+                    }
+                    if (entry.otp !== cleanToken) {
+                        return { data: null, error: { message: 'Invalid OTP code. Please try again.' } };
                     }
                     delete resets[cleanEmail];
                     localStorage.setItem('fc_password_resets', JSON.stringify(resets));
@@ -329,6 +326,19 @@
                             }
                             return { data: profiles[idx] || updates, error: null };
                         }
+                        if (tableName === 'leads_inquiries') {
+                            const leads = JSON.parse(localStorage.getItem(self.storageKeyLeads) || '[]');
+                            let updatedRow = null;
+                            const updated = leads.map(l => {
+                                if (l[col] === val) {
+                                    updatedRow = { ...l, ...updates, updated_at: new Date().toISOString() };
+                                    return updatedRow;
+                                }
+                                return l;
+                            });
+                            localStorage.setItem(self.storageKeyLeads, JSON.stringify(updated));
+                            return { data: updatedRow ? [updatedRow] : [], error: null };
+                        }
                         return { data: updates, error: null };
                     }
                 }),
@@ -411,26 +421,6 @@
                         }
                     };
                     return queryObj;
-                },
-                update: (updates) => {
-                    return {
-                        eq: async (col, val) => {
-                            if (tableName === 'leads_inquiries') {
-                                const leads = JSON.parse(localStorage.getItem(self.storageKeyLeads) || '[]');
-                                let updatedRow = null;
-                                const updated = leads.map(l => {
-                                    if (l[col] === val) {
-                                        updatedRow = { ...l, ...updates, updated_at: new Date().toISOString() };
-                                        return updatedRow;
-                                    }
-                                    return l;
-                                });
-                                localStorage.setItem(self.storageKeyLeads, JSON.stringify(updated));
-                                return { data: [updatedRow], error: null };
-                            }
-                            return { data: [], error: null };
-                        }
-                    };
                 },
                 delete: () => {
                     return {

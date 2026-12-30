@@ -4,7 +4,11 @@
   "trailingSlash": false,
   "redirects": [
     { "source": "/home", "destination": "/", "permanent": true },
-    { "source": "/home.html", "destination": "/", "permanent": true }
+    { "source": "/home.html", "destination": "/", "permanent": true },
+    { "source": "/automation", "destination": "/store-automation", "permanent": true },
+    { "source": "/automation.html", "destination": "/store-automation", "permanent": true },
+    { "source": "/automations", "destination": "/store-automation", "permanent": true },
+    { "source": "/automations.html", "destination": "/store-automation", "permanent": true }
   ],
   "headers": [
     {

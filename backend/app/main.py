@@ -2,10 +2,10 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.core.database import init_db
+from app.core.errors import register_exception_handlers
 from app.api.v1.router import api_v1_router
 from app.api.websockets.inbox_ws import router as inbox_ws_router
 from app.api.websockets.telemetry_ws import router as telemetry_ws_router
@@ -16,10 +16,21 @@ logging.basicConfig(
 )
 logger = logging.getLogger("flyingcheetah.main")
 
+DEFAULT_DEV_SECRET_KEYS = {
+    "",
+    "flying_cheetah_super_secure_jwt_secret_key_2026_mumbai_d2c_ai",
+    "super_secret_jwt_key_flying_cheetah_secure_random_change_in_production",
+}
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: Ensure database schema is initialized
     logger.info("⚡ Flying Cheetah Labs Backend Booting...")
+    if (settings.ENVIRONMENT or "").lower() == "production":
+        if settings.SECRET_KEY in DEFAULT_DEV_SECRET_KEYS:
+            logger.warning("⚠️ SECURITY WARNING: Running in production with default/empty SECRET_KEY!")
+        if not settings.META_APP_SECRET or settings.META_APP_SECRET.startswith("mock_"):
+            logger.warning("⚠️ SECURITY WARNING: Running in production with mock/empty META_APP_SECRET!")
     await init_db()
     logger.info("✅ Database tables initialized and ready.")
     yield
@@ -35,13 +46,16 @@ app = FastAPI(
     lifespan=lifespan
 )
 
+register_exception_handlers(app)
+
 # Cross-Origin Resource Sharing (CORS) Middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    expose_headers=["Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining"],
 )
 
 # Mount API Routers

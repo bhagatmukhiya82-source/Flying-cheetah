@@ -195,8 +195,9 @@
 
             <div class="flex items-center space-x-2.5 shrink-0">
                 <div class="fc-auth-slot"></div>
-                <a href="https://wa.me/919920386421?text=Hi%20Flying%20Cheetah%20team,%20I%20want%20to%20deploy%20Instagram%20Automation." target="_blank" rel="noopener noreferrer" class="hidden sm:inline-flex items-center justify-center px-4 xl:px-5 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs xl:text-sm transition shadow-md shadow-pink-500/20 whitespace-nowrap shrink-0">
-                    Connect Instagram
+                <a href="#ig-self-serve-dashboard" class="hidden sm:inline-flex items-center justify-center gap-1.5 px-4 xl:px-5 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs xl:text-sm transition shadow-md shadow-pink-500/20 whitespace-nowrap shrink-0">
+                    <i class="fa-brands fa-instagram" aria-hidden="true"></i>
+                    <span>Connect Instagram</span>
                 </a>
                 <button id="fcMobileMenuBtn" type="button" aria-label="Toggle Mobile Menu" aria-expanded="false" aria-controls="fcMobileDrawer" onclick="window.FC_WIDGETS && window.FC_WIDGETS.toggleMobileDrawer ? window.FC_WIDGETS.toggleMobileDrawer() : null" class="lg:hidden p-2 rounded-xl border border-slate-200 hover:border-igPink bg-white text-slate-700 hover:text-pink-700 transition flex items-center justify-center shrink-0 w-10 h-10 shadow-sm cursor-pointer touch-target-44 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange focus-visible:ring-offset-2">
                     <i class="fa-solid fa-bars text-sm" aria-hidden="true"></i>
@@ -321,6 +322,223 @@
             </div>
         </section>
 
+        <!-- SELF-SERVE MULTI-TENANT INSTAGRAM AUTOMATION DASHBOARD -->
+        <section id="ig-self-serve-dashboard" class="py-16 bg-gradient-to-b from-white via-pink-50/25 to-white border-b border-slate-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                    <div class="space-y-2 max-w-2xl">
+                        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-bold uppercase tracking-wider">
+                            <i class="fa-solid fa-rocket" aria-hidden="true"></i>
+                            <span>Self-Serve Instagram Launchpad • 1-Click OAuth</span>
+                        </span>
+                        <h2 class="text-3xl sm:text-4xl font-black text-bikDark font-display tracking-tight">
+                            Connect Your Instagram &amp; Go Live in <span class="ig-gradient-text">Under 2 Minutes</span>
+                        </h2>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Log in once with Instagram, pick a Reel (or All Reels), set your trigger keywords &amp; 2-bubble human DM with 1-tap UPI checkout, and toggle ON—each workspace runs in strict multi-tenant isolation.
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-2.5 text-xs">
+                        <a href="privacy-policy.html" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:text-pink-700 font-semibold transition">Meta Privacy Policy</a>
+                        <a href="data-deletion.html" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:text-pink-700 font-semibold transition">Data Deletion</a>
+                    </div>
+                </div>
+
+                <div id="igDashToastBar" role="status" aria-live="polite" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold"></div>
+
+                <!-- Unauthenticated Onboarding Card -->
+                <div id="igDashAuthGuard" class="rounded-3xl border border-pink-200/80 bg-white p-6 sm:p-8 shadow-xl">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                        <div class="lg:col-span-7 space-y-4">
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                <span>14-Day Free Trial • 0% Commission on DM UPI Sales</span>
+                            </div>
+                            <h3 class="text-2xl font-black text-bikDark font-display">Sign In or Start Your Free Trial to Connect Instagram</h3>
+                            <p class="text-sm text-slate-600 leading-relaxed">
+                                Create your workspace in 20 seconds to unlock 1-click Instagram OAuth, visual Reel selection, multi-tenant trigger rules, and live webhook logs backed by Supabase Row-Level Security.
+                            </p>
+                            <div class="flex flex-wrap items-center gap-3 pt-1">
+                                <button type="button" id="btnIgDashStartTrial" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal ? window.FC_AUTH.openAuthModal('trial') : null" class="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-bold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+                                    Start 14-Day Free Trial ➔
+                                </button>
+                                <button type="button" id="btnIgDashSignIn" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal ? window.FC_AUTH.openAuthModal('signin') : null" class="px-6 py-3 rounded-xl bg-white hover:bg-pink-50 border border-slate-300 hover:border-pink-300 text-slate-800 font-bold text-xs sm:text-sm transition cursor-pointer">
+                                    Sign In to Existing Workspace
+                                </button>
+                            </div>
+                        </div>
+                        <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 text-xs">
+                            <div class="p-3.5 rounded-2xl bg-pink-50/60 border border-pink-200/70 flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-pink-700 text-white font-black flex items-center justify-center shrink-0">1</span>
+                                <div><div class="font-bold text-bikDark">1-Click IG OAuth</div><div class="text-slate-600 text-[11px]">60-day token auto-refresh</div></div>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-purple-50/60 border border-purple-200/70 flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-purple-700 text-white font-black flex items-center justify-center shrink-0">2</span>
+                                <div><div class="font-bold text-bikDark">Pick Reel &amp; Keywords</div><div class="text-slate-600 text-[11px]">Follow-gate + public reply</div></div>
+                            </div>
+                            <div class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white font-black flex items-center justify-center shrink-0">3</span>
+                                <div><div class="font-bold text-bikDark">2-Bubble DM + UPI Card</div><div class="text-slate-600 text-[11px]">Live n8n webhook routing</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Authenticated Multi-Tenant Workspace -->
+                <div id="igDashWorkspace" class="hidden space-y-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
+                        <div>Active Tenant Workspace: <strong id="igDashUserLabel" class="text-bikDark">Workspace</strong></div>
+                        <div class="font-mono text-[11px] text-emerald-700 font-bold">● Supabase RLS Isolated • FastAPI + n8n Engine</div>
+                    </div>
+
+                    <!-- Step 1: Connect IG Account Card -->
+                    <div id="igDashAccountCard" class="rounded-3xl border border-pink-200 bg-white p-6 shadow-md"></div>
+
+                    <!-- Step 2: Visual Reel & Post Picker -->
+                    <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-bikDark">Step 2: Select Target Reel or Post</h3>
+                                <p class="text-xs text-slate-600">Choose a specific viral Reel or trigger across every post with the All-Reels wildcard.</p>
+                            </div>
+                            <span class="text-[11px] font-mono text-pink-700 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-200">Selected: <strong id="igPrevSelectedMedia">All Reels &amp; Posts</strong></span>
+                        </div>
+                        <div id="igDashMediaGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+                    </div>
+
+                    <!-- Step 3: Rule Builder + Live Synchronized Phone Preview -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <form id="igDashRuleForm" class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4 text-xs">
+                            <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+                                <h3 class="text-sm font-extrabold text-bikDark">Step 3: Configure Trigger, 2-Bubble Human DM &amp; UPI Link</h3>
+                                <span class="text-[10px] font-mono text-slate-500">Meta Graph API v21.0</span>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="igRuleName" class="block font-bold text-slate-700 mb-1">Rule Name *</label>
+                                    <input id="igRuleName" type="text" required value="Viral Reel Price Auto-DM" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                </div>
+                                <div>
+                                    <label for="igRuleTriggerType" class="block font-bold text-slate-700 mb-1">Trigger Channel</label>
+                                    <select id="igRuleTriggerType" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                        <option value="reel_comment">Reel Comment</option>
+                                        <option value="post_comment">Post Comment</option>
+                                        <option value="story_mention">Story @Mention</option>
+                                        <option value="direct_dm">Direct DM Keyword</option>
+                                        <option value="follow_gate">Follow-Before-Link Gate</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label for="igRuleKeywords" class="block font-bold text-slate-700 mb-1">Trigger Keywords (comma-separated)</label>
+                                    <input id="igRuleKeywords" type="text" value="PRICE, LINK, COST, INFO" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-pink-700 focus:ring-2 focus:ring-pink-500 outline-none">
+                                </div>
+                                <div class="flex flex-col justify-end gap-2 pb-1">
+                                    <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                                        <input id="igRuleMatchAny" type="checkbox" class="rounded accent-pink-700">
+                                        <span>Match ANY comment / message</span>
+                                    </label>
+                                    <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                                        <input id="igRuleFollowGate" type="checkbox" class="rounded accent-pink-700">
+                                        <span>Enable Follow-Before-Link Gate</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                                <label class="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                                    <input id="igRulePublicReplyEnabled" type="checkbox" checked class="rounded accent-pink-700">
+                                    <span>Auto-reply publicly under Reel comment (anti-spam rotated)</span>
+                                </label>
+                                <input id="igRulePublicReplyText" type="text" value="Hey! Just slid the direct link + 15% insider code into your DMs ✨" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none">
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label for="igRuleBubble1" class="font-bold text-slate-700">DM Bubble 1 (Warm Human Opener) *</label>
+                                    <span id="igRuleB1Count" class="text-[10px] font-mono text-slate-500">0 / 640</span>
+                                </div>
+                                <textarea id="igRuleBubble1" rows="2" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">Hey! Thanks so much for commenting on our Reel—here is your direct link:</textarea>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1">
+                                    <label for="igRuleBubble2" class="font-bold text-slate-700">DM Bubble 2 (Product Details + Offer)</label>
+                                    <span id="igRuleB2Count" class="text-[10px] font-mono text-slate-500">0 / 640</span>
+                                </div>
+                                <textarea id="igRuleBubble2" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">In stock right now with 15% Reel Exclusive Off + 1-tap UPI checkout. Tap below to grab yours!</textarea>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label for="igRuleCtaLabel" class="font-bold text-slate-700">Checkout Button Label</label>
+                                        <span id="igRuleCtaCount" class="text-[10px] font-mono text-slate-500">0 / 20</span>
+                                    </div>
+                                    <input id="igRuleCtaLabel" type="text" maxlength="20" value="1-Tap UPI Checkout" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                </div>
+                                <div>
+                                    <label for="igRuleCheckoutUrl" class="block font-bold text-slate-700 mb-1">Checkout URL (HTTPS only)</label>
+                                    <input id="igRuleCheckoutUrl" type="url" value="https://flying-cheetah.vercel.app/store.html" placeholder="https://yourstore.com/checkout" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none">
+                                </div>
+                            </div>
+
+                            <button type="submit" id="btnSaveIgRule" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-black text-xs uppercase tracking-wider shadow-lg transition cursor-pointer">
+                                <i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>Save &amp; Activate Automation Rule
+                            </button>
+                        </form>
+
+                        <!-- Live Synchronized Phone Preview -->
+                        <div class="lg:col-span-5 rounded-3xl border border-slate-200 bg-slate-50/70 p-6 shadow-md space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                                <span class="text-xs font-extrabold text-bikDark"><i class="fa-solid fa-mobile-screen mr-1.5 text-pink-700" aria-hidden="true"></i>Live Instagram DM Preview</span>
+                                <span class="text-[10px] font-mono text-emerald-700 font-bold">Real-Time Sync</span>
+                            </div>
+                            <div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 text-xs shadow-sm">
+                                <div id="igPrevPublicReply" class="p-2.5 rounded-xl bg-pink-50 border border-pink-200 text-pink-900 text-[11px]">
+                                    Hey! Just slid the direct link + 15% insider code into your DMs ✨
+                                </div>
+                                <div class="flex justify-end">
+                                    <div class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-pink-700 to-purple-700 text-white text-[11px]">PRICE &amp; link please!</div>
+                                </div>
+                                <div id="igPrevBubble1" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-800 leading-relaxed">
+                                    Hey! Thanks so much for commenting on our Reel—here is your direct link:
+                                </div>
+                                <div id="igPrevBubble2" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-800 leading-relaxed">
+                                    In stock right now with 15% Reel Exclusive Off + 1-tap UPI checkout. Tap below to grab yours!
+                                </div>
+                                <div id="igPrevCtaBtn" class="w-full text-center py-2.5 px-3 rounded-xl bg-pink-700 text-white font-bold text-[11px]">
+                                    1-Tap UPI Checkout ➔
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Active Rules List & Execution Logs -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        <div class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 class="text-sm font-extrabold text-bikDark">Your Active Automation Rules (<span id="igDashRulesCount">0</span>)</h3>
+                                <span class="text-[10px] font-mono text-slate-500">Click ON/OFF to toggle instantly</span>
+                            </div>
+                            <div id="igDashRulesList" class="space-y-3"></div>
+                        </div>
+
+                        <div class="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <h3 class="text-sm font-extrabold text-bikDark">Live Webhook Execution Logs</h3>
+                                <span class="text-[10px] font-mono text-emerald-700 font-bold">POST /api/v1/webhooks/instagram</span>
+                            </div>
+                            <div id="igDashLogsList" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- BESPOKE REEL-TO-DM FLOW ARCHITECTURE -->
         <section class="py-20 bg-white border-b border-slate-100">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -398,26 +616,26 @@
                 <!-- 7 End-to-End Scenario Preset Buttons -->
                 <div class="space-y-2">
                     <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Select Any Instagram Trigger Channel to Test Live:</div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="loadIgHumanPreset('reel_hinglish')" class="px-3.5 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 border border-pink-700 text-white text-xs font-bold transition cursor-pointer shadow-sm">
+                    <div id="igHumanPresetBar" class="flex flex-wrap gap-2">
+                        <button type="button" data-ig-preset="reel_hinglish" onclick="loadIgHumanPreset('reel_hinglish')" class="px-3.5 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 border border-pink-700 text-white text-xs font-bold transition cursor-pointer shadow-sm">
                             1. Viral Reel Comment (Hinglish &quot;Kitne ka hai?&quot;)
                         </button>
-                        <button type="button" onclick="loadIgHumanPreset('follow_gate')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
+                        <button type="button" data-ig-preset="follow_gate" onclick="loadIgHumanPreset('follow_gate')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
                             2. Non-Follower &quot;Follow-Before-Link&quot; Gate
                         </button>
-                        <button type="button" onclick="loadIgHumanPreset('story_mention')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
+                        <button type="button" data-ig-preset="story_mention" onclick="loadIgHumanPreset('story_mention')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
                             3. Story @Mention &amp; ₹300 UGC Reward
                         </button>
-                        <button type="button" onclick="loadIgHumanPreset('sizing_stock')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
+                        <button type="button" data-ig-preset="sizing_stock" onclick="loadIgHumanPreset('sizing_stock')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
                             4. DM Sizing &amp; Warehouse Stock Check
                         </button>
-                        <button type="button" onclick="loadIgHumanPreset('bargain_discount')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
+                        <button type="button" data-ig-preset="bargain_discount" onclick="loadIgHumanPreset('bargain_discount')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
                             5. Price Bargaining (&quot;Thoda kam karo!&quot;)
                         </button>
-                        <button type="button" onclick="loadIgHumanPreset('order_tracking')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
+                        <button type="button" data-ig-preset="order_tracking" onclick="loadIgHumanPreset('order_tracking')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
                             6. In-DM Live Order GPS Tracking
                         </button>
-                        <button type="button" onclick="loadIgHumanPreset('vip_handoff')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
+                        <button type="button" data-ig-preset="vip_handoff" onclick="loadIgHumanPreset('vip_handoff')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm">
                             7. VIP Human Founder Escalation
                         </button>
                     </div>
@@ -579,154 +797,31 @@
             </div>
         </section>
 
-        <!-- INTERACTIVE REEL / STORY / DM KEYWORD TRIGGER SIMULATOR -->
-        <section id="ig-trigger-simulator" class="py-24 bg-gradient-to-b from-pink-50/30 via-white to-white border-b border-slate-100">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-                <div class="text-center max-w-3xl mx-auto space-y-3">
-                    <span class="inline-block text-xs font-bold uppercase tracking-widest text-pink-700 bg-pink-50 border border-pink-200 px-3.5 py-1 rounded-full">
-                        Interactive Trigger Simulator
-                    </span>
-                    <h2 class="text-3xl sm:text-4xl font-extrabold text-bikDark font-display">
-                        Simulate Reel Comments, Story Mentions &amp; DM Keywords Live
-                    </h2>
-                    <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
-                        Test how Flying Cheetah responds to different Instagram entry points, customize your brand vertical, and model your monthly DM checkout revenue.
-                    </p>
-                </div>
-
-                <!-- Accessible Tablist -->
-                <div role="tablist" aria-label="Instagram Trigger Channels" class="flex flex-wrap items-center justify-center gap-3">
-                    <button type="button" role="tab" id="ig-tab-reel" aria-selected="true" aria-controls="ig-panel-reel" onclick="switchIgTrigger('reel')" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition border border-pink-700 bg-pink-700 text-white shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange focus-visible:ring-offset-2">
-                        <i class="fa-solid fa-clapperboard mr-1.5" aria-hidden="true"></i> Reel Comment ("PRICE")
-                    </button>
-                    <button type="button" role="tab" id="ig-tab-story" aria-selected="false" aria-controls="ig-panel-story" onclick="switchIgTrigger('story')" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition border border-slate-200 bg-white text-slate-700 hover:border-pink-300 hover:bg-pink-50/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange focus-visible:ring-offset-2">
-                        <i class="fa-solid fa-bolt mr-1.5" aria-hidden="true"></i> Story Mention (@brand)
-                    </button>
-                    <button type="button" role="tab" id="ig-tab-dm" aria-selected="false" aria-controls="ig-panel-dm" onclick="switchIgTrigger('dm')" class="px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition border border-slate-200 bg-white text-slate-700 hover:border-pink-300 hover:bg-pink-50/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange focus-visible:ring-offset-2">
-                        <i class="fa-regular fa-paper-plane mr-1.5" aria-hidden="true"></i> DM Keyword ("SIZE M")
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                    <!-- Left: Tab Panels (Live DM & Public Reply Preview) -->
-                    <div class="lg:col-span-7">
-                        <!-- Panel 1: Reel Comment -->
-                        <div id="ig-panel-reel" role="tabpanel" aria-labelledby="ig-tab-reel" class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xl space-y-6">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                                <span class="px-3 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-bold">Trigger 01 • Viral Reel Comment</span>
-                                <span class="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">DM Latency: 1.4s</span>
-                            </div>
-
-                            <div class="space-y-4">
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                                    <div class="text-xs font-bold text-slate-600 mb-1">1. Shopper Comments on Reel:</div>
-                                    <div class="text-sm font-bold text-bikDark">"PRICE &amp; link please!! 😍" <span class="text-xs font-mono text-pink-700 ml-2">@riya.kapoor</span></div>
-                                </div>
-
-                                <div class="p-4 rounded-2xl bg-orange-50/60 border border-orange-200">
-                                    <div class="text-xs font-bold text-orange-700 mb-1">2. Automated Public Comment Reply (Rotated Anti-Spam):</div>
-                                    <div class="text-sm text-bikDark font-medium">"Hey Riya! Just sent the direct product link + sizing details to your DMs ✨ Check your message requests!"</div>
-                                </div>
-
-                                <div class="p-5 rounded-2xl bg-pink-50/50 border border-pink-200 space-y-3">
-                                    <div class="flex items-center justify-between text-xs font-bold text-pink-700">
-                                        <span>3. Instant Automated Instagram DM Card + UPI Link</span>
-                                        <span class="font-mono">Meta Graph API</span>
-                                    </div>
-                                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3 text-xs text-slate-800">
-                                        <div class="font-bold text-sm text-bikDark">Festive Silk Co-ord Set — ₹2,199 (15% Reel Exclusive Off)</div>
-                                        <p class="text-slate-700 leading-relaxed">In stock in XS, S, M, L. Tap your size below for an instant UPI checkout link or 25-min Mumbai express delivery:</p>
-                                        <div class="flex flex-wrap gap-2">
-                                            <span class="px-3 py-1.5 rounded-lg bg-pink-50 border border-pink-200 text-pink-700 font-bold">Select Size M</span>
-                                            <span class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">Pay ₹2,199 via UPI ➔</span>
-                                            <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold">Track on WhatsApp</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel 2: Story Mention -->
-                        <div id="ig-panel-story" role="tabpanel" aria-labelledby="ig-tab-story" hidden class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xl space-y-6">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                                <span class="px-3 py-1 rounded-full bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold">Trigger 02 • Story @Mention &amp; UGC Loop</span>
-                                <span class="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">DM Latency: 1.8s</span>
-                            </div>
-
-                            <div class="space-y-4">
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                                    <div class="text-xs font-bold text-slate-600 mb-1">1. Customer / Micro-Creator Tags Your Brand in Story:</div>
-                                    <div class="text-sm font-bold text-bikDark">"Unboxing my new serum from @yourbrand ✨"</div>
-                                </div>
-
-                                <div class="p-4 rounded-2xl bg-purple-50/60 border border-purple-200">
-                                    <div class="text-xs font-bold text-purple-700 mb-1">2. Instant Gratitude DM + Referral Perk:</div>
-                                    <div class="text-sm text-bikDark font-medium">"Thank you for the Story shoutout! Here is a ₹300 loyalty credit + your shareable friend discount code."</div>
-                                </div>
-
-                                <div class="p-5 rounded-2xl bg-pink-50/50 border border-pink-200 space-y-3">
-                                    <div class="flex items-center justify-between text-xs font-bold text-purple-700">
-                                        <span>3. UGC Rights &amp; Repeat Order Card</span>
-                                        <span class="font-mono">Story Webhook</span>
-                                    </div>
-                                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3 text-xs text-slate-800">
-                                        <div class="font-bold text-sm text-bikDark">Unlock Your ₹300 Creator &amp; VIP Perk</div>
-                                        <p class="text-slate-700 leading-relaxed">Apply code <span class="font-mono font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded">STORY300</span> on your next refill or share with friends to earn ₹200 store cash per order.</p>
-                                        <div class="flex flex-wrap gap-2">
-                                            <span class="px-3 py-1.5 rounded-lg bg-purple-50 border border-purple-200 text-purple-700 font-bold">Claim ₹300 Credit ➔</span>
-                                            <span class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold">Get WhatsApp Updates</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Panel 3: DM Keyword -->
-                        <div id="ig-panel-dm" role="tabpanel" aria-labelledby="ig-tab-dm" hidden class="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xl space-y-6">
-                            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
-                                <span class="px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold">Trigger 03 • Direct DM Keyword &amp; AI Concierge</span>
-                                <span class="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">DM Latency: 1.1s</span>
-                            </div>
-
-                            <div class="space-y-4">
-                                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                                    <div class="text-xs font-bold text-slate-600 mb-1">1. Shopper Sends DM From Ad or Profile Bio:</div>
-                                    <div class="text-sm font-bold text-bikDark">"SIZE M available? Can it reach Bandra tomorrow?"</div>
-                                </div>
-
-                                <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200">
-                                    <div class="text-xs font-bold text-emerald-700 mb-1">2. AI Intent + Live Inventory Check:</div>
-                                    <div class="text-sm text-bikDark font-medium">Checks Shopify inventory for Size M + Bandra 400050 serviceability in 320ms before replying.</div>
-                                </div>
-
-                                <div class="p-5 rounded-2xl bg-orange-50/50 border border-orange-200 space-y-3">
-                                    <div class="flex items-center justify-between text-xs font-bold text-orange-700">
-                                        <span>3. Instant Stock-Verified DM Checkout</span>
-                                        <span class="font-mono">Shopify + Borzo API</span>
-                                    </div>
-                                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3 text-xs text-slate-800">
-                                        <div class="font-bold text-sm text-bikDark">Yes! 4 units of Size M left — Ready for Today's Dispatch</div>
-                                        <p class="text-slate-700 leading-relaxed">Order within 45 minutes for same-day Bandra delivery via Borzo Express. Pay via GPay/PhonePe UPI below:</p>
-                                        <div class="flex flex-wrap gap-2">
-                                            <span class="px-3 py-1.5 rounded-lg bg-orange-50 border border-orange-200 text-orange-700 font-bold">Express Checkout (₹1,899) ➔</span>
-                                            <span class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-bold">Talk to Stylist</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
+        <!-- REVENUE MODELER & TRANSPARENT SAAS PRICING (REPLACES REDUNDANT SECOND SIMULATOR) -->
+        <section id="ig-pricing-and-roi" class="py-20 bg-gradient-to-b from-pink-50/30 via-white to-white border-b border-slate-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+                <!-- Revenue Modeler Row (Transparent Exact Formula) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-5 space-y-4">
+                        <span class="inline-block text-xs font-bold uppercase tracking-widest text-pink-700 bg-pink-50 border border-pink-200 px-3.5 py-1 rounded-full">
+                            Transparent ROI Modeler
+                        </span>
+                        <h2 class="text-3xl sm:text-4xl font-extrabold text-bikDark font-display leading-tight">
+                            Model Your Monthly Instagram DM &amp; UPI Revenue
+                        </h2>
+                        <p class="text-sm text-slate-700 leading-relaxed">
+                            Every number below uses an exact, transparent formula: <strong>Monthly Comments × Selected Category Conversion Rate = Paid Orders</strong> (with 88% average Auto-DM open rate and <strong>0% commission</strong> charged by Flying Cheetah).
+                        </p>
+                        <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-900 font-medium">
+                            <i class="fa-solid fa-circle-check text-emerald-700 mr-1.5" aria-hidden="true"></i>
+                            Unlike per-contact pricing tools (ManyChat / Wati) that charge extra as your Reel audience grows, Flying Cheetah keeps your monthly fee predictable with 0% UPI sales commission.
                         </div>
                     </div>
 
-                    <!-- Right: Interactive Instagram DM Revenue & Conversion Estimator -->
-                    <div class="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 shadow-xl space-y-6">
-                        <div class="pb-4 border-b border-slate-100">
-                            <h3 class="text-lg font-extrabold text-bikDark font-display">Reel-to-DM Revenue Modeler</h3>
-                            <p class="text-xs text-slate-600 mt-1">Project monthly UPI sales generated from Instagram comments and DMs.</p>
-                        </div>
-
-                        <div class="space-y-5">
-                            <div class="space-y-2">
-                                <label for="igVerticalSelect" class="block text-xs font-bold text-slate-700">Brand Category Conversion Benchmark</label>
+                    <div class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 shadow-xl space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div class="space-y-2 sm:col-span-2">
+                                <label for="igVerticalSelect" class="block text-xs font-bold text-slate-700">Brand Category Conversion Benchmark (Comment-to-Paid-Order)</label>
                                 <select id="igVerticalSelect" onchange="updateIgRoiCalc()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-bikDark focus:outline-none focus:ring-2 focus:ring-bikOrange">
                                     <option value="0.18">Fashion &amp; Apparel (18% Comment-to-Buyer)</option>
                                     <option value="0.21">Skincare &amp; D2C Beauty (21% Comment-to-Buyer)</option>
@@ -737,14 +832,14 @@
 
                             <div class="space-y-2">
                                 <div class="flex items-center justify-between text-xs font-bold">
-                                    <label for="igMonthlyComments" class="text-slate-700">Monthly Reel Comments &amp; Story Replies</label>
+                                    <label for="igMonthlyComments" class="text-slate-700">Monthly Reel Comments</label>
                                     <span id="igCommentsDisplay" class="font-mono text-pink-700 bg-pink-50 px-2 py-0.5 rounded border border-pink-200">3,500</span>
                                 </div>
                                 <input id="igMonthlyComments" type="range" min="500" max="50000" step="500" value="3500" oninput="updateIgRoiCalc()" class="w-full accent-bikOrange cursor-pointer">
                             </div>
 
                             <div class="space-y-2">
-                                <label for="igAvgTicket" class="block text-xs font-bold text-slate-700">Average Product Order Value (INR ₹)</label>
+                                <label for="igAvgTicket" class="block text-xs font-bold text-slate-700">Average Order Value (INR ₹)</label>
                                 <input id="igAvgTicket" type="number" min="250" max="50000" step="50" value="1899" oninput="updateIgRoiCalc()" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-mono font-bold text-bikDark focus:outline-none focus:ring-2 focus:ring-bikOrange">
                             </div>
                         </div>
@@ -752,18 +847,90 @@
                         <div class="rounded-2xl bg-gradient-to-br from-pink-50/70 via-white to-purple-50/70 border border-pink-200/80 p-5 space-y-4">
                             <div>
                                 <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Projected Monthly IG DM Revenue</div>
-                                <div id="igMonthlyRevenueOut" class="text-3xl sm:text-4xl font-black text-pink-700 font-display mt-1">₹3,94,992</div>
+                                <div id="igMonthlyRevenueOut" class="text-3xl sm:text-4xl font-black text-pink-700 font-display mt-1">₹11,96,370</div>
                             </div>
-                            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-slate-200/80 text-xs">
+                            <div class="grid grid-cols-3 gap-3 pt-3 border-t border-slate-200/80 text-xs">
                                 <div class="p-3 rounded-xl bg-white border border-slate-200">
-                                    <div class="text-slate-600 font-semibold">Auto-DMs Sent/Mo</div>
-                                    <div id="igAutoDmsOut" class="text-base font-black text-bikDark font-mono mt-0.5">3,500</div>
+                                    <div class="text-slate-600 font-semibold">Auto-DMs Sent</div>
+                                    <div id="igAutoDmsOut" class="text-sm sm:text-base font-black text-bikDark font-mono mt-0.5">3,500</div>
+                                </div>
+                                <div class="p-3 rounded-xl bg-white border border-slate-200">
+                                    <div class="text-slate-600 font-semibold">DMs Opened (88%)</div>
+                                    <div id="igOpenedDmsOut" class="text-sm sm:text-base font-black text-purple-700 font-mono mt-0.5">3,080</div>
                                 </div>
                                 <div class="p-3 rounded-xl bg-white border border-slate-200">
                                     <div class="text-slate-600 font-semibold">Paid Orders/Mo</div>
-                                    <div id="igPaidOrdersOut" class="text-base font-black text-emerald-700 font-mono mt-0.5">208 orders</div>
+                                    <div id="igPaidOrdersOut" class="text-sm sm:text-base font-black text-emerald-700 font-mono mt-0.5">630 orders</div>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transparent SaaS Pricing Plans -->
+                <div class="space-y-8 pt-6 border-t border-slate-200">
+                    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                        <div class="space-y-2">
+                            <span class="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full">0% Commission SaaS Pricing</span>
+                            <h2 class="text-3xl font-black text-bikDark font-display">Simple Plans That Scale Without Per-Contact Surprise Bills</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-bold">
+                                <button type="button" id="igPlanMonthlyBtn" onclick="setIgPricingBilling('monthly')" class="px-3 py-1.5 rounded-lg bg-white text-bikDark shadow-sm cursor-pointer">Monthly</button>
+                                <button type="button" id="igPlanAnnualBtn" onclick="setIgPricingBilling('annual')" class="px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer">Annual <span class="text-emerald-700">-20%</span></button>
+                            </div>
+                            <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-bold">
+                                <button type="button" id="igPlanInrBtn" onclick="setIgPricingCurrency('INR')" class="px-3 py-1.5 rounded-lg bg-white text-bikDark shadow-sm cursor-pointer">₹ INR</button>
+                                <button type="button" id="igPlanUsdBtn" onclick="setIgPricingCurrency('USD')" class="px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer">$ USD</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm card-anim flex flex-col justify-between space-y-6">
+                            <div class="space-y-3">
+                                <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Starter</div>
+                                <div class="text-3xl font-black text-bikDark font-display"><span id="igPriceStarter">₹999</span><span class="text-xs font-semibold text-slate-500">/mo</span></div>
+                                <p class="text-xs text-slate-600">For solo creators &amp; boutique D2C founders automating their first viral Reels.</p>
+                                <ul class="space-y-2 text-xs text-slate-700 pt-2">
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>1 Connected Instagram Business Account</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>Unlimited Reel Comment &amp; Story Auto-DMs</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>2-Bubble Human Cadence + Follow-Before-Link Gate</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>0% Commission on UPI Checkout Links</li>
+                                </ul>
+                            </div>
+                            <a href="#ig-self-serve-dashboard" class="w-full text-center py-3 rounded-xl border border-slate-300 hover:border-pink-400 text-bikDark font-bold text-xs transition">Start 14-Day Free Trial</a>
+                        </div>
+
+                        <div class="rounded-3xl border-2 border-pink-600 bg-gradient-to-b from-pink-50/50 to-white p-6 shadow-xl card-anim flex flex-col justify-between space-y-6 relative">
+                            <span class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-pink-700 text-white text-[10px] font-black uppercase tracking-wider">Most Popular</span>
+                            <div class="space-y-3">
+                                <div class="text-xs font-bold uppercase tracking-wider text-pink-700">Growth D2C</div>
+                                <div class="text-3xl font-black text-bikDark font-display"><span id="igPriceGrowth">₹2,999</span><span class="text-xs font-semibold text-slate-500">/mo</span></div>
+                                <p class="text-xs text-slate-600">Full Hinglish AI Stylist + Shopify Catalog Sync + WhatsApp &amp; Borzo GPS Bridge.</p>
+                                <ul class="space-y-2 text-xs text-slate-700 pt-2">
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>Up to 3 Instagram &amp; WhatsApp Accounts</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>24-Element Hinglish/English AI Bargaining &amp; Sizing</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>Live Shopify Stock + Razorpay UPI + Borzo GPS</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>Supabase CRM Lead Sync &amp; Custom n8n Webhooks</li>
+                                </ul>
+                            </div>
+                            <a href="#ig-self-serve-dashboard" class="w-full text-center py-3 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs shadow-md transition">Launch Growth Free Trial ➔</a>
+                        </div>
+
+                        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm card-anim flex flex-col justify-between space-y-6">
+                            <div class="space-y-3">
+                                <div class="text-xs font-bold uppercase tracking-wider text-purple-700">Agency &amp; Enterprise</div>
+                                <div class="text-3xl font-black text-bikDark font-display"><span id="igPriceEnterprise">₹6,999</span><span class="text-xs font-semibold text-slate-500">/mo</span></div>
+                                <p class="text-xs text-slate-600">For agencies &amp; high-volume flagships managing 10+ client brands with dedicated SLA.</p>
+                                <ul class="space-y-2 text-xs text-slate-700 pt-2">
+                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>Up to 15 Client Workspaces (Strict RLS Isolation)</li>
+                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>Dedicated 24/7 n8n Queue Mode Cluster</li>
+                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>White-Label OAuth Onboarding &amp; CAPI Attribution</li>
+                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>Direct Founder WhatsApp Engineering Support</li>
+                                </ul>
+                            </div>
+                            <button type="button" onclick="window.FC_LEADS && window.FC_LEADS.openAuditModal('Instagram DM Automation')" class="w-full text-center py-3 rounded-xl border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-xs transition cursor-pointer">Book Agency Architecture Call</button>
                         </div>
                     </div>
                 </div>
@@ -1254,6 +1421,7 @@
                 <a href="delivery.html" class="hover:text-orange-700 transition">Fleet Protocol</a>
                 <a href="about.html" class="hover:text-orange-700 transition">About Us</a>
                 <a href="privacy-policy.html" class="hover:text-pink-700 transition">Privacy Policy</a>
+                <a href="data-deletion.html" class="hover:text-pink-700 transition">Data Deletion</a>
                 <a href="terms-of-service.html" class="hover:text-pink-700 transition">Terms</a>
                 <a href="refund-policy.html" class="hover:text-pink-700 transition">Refunds</a>
             </div>
@@ -1262,10 +1430,11 @@
 
     <!-- Supabase & Flying Cheetah Backend Architecture SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js"></script>
-    <script src="js/auth.js"></script>
-    <script src="js/leads.js"></script>
-    <script src="js/fc-widgets.js"></script>
+    <script src="js/supabase-client.js?v=20261230"></script>
+    <script src="js/auth.js?v=20261230"></script>
+    <script src="js/leads.js?v=20261230"></script>
+    <script src="js/fc-widgets.js?v=20261230"></script>
+    <script src="js/instagram-dashboard.js?v=20261230"></script>
 
     <script>
         // Accessible Header Dropdowns (Home & Products)
@@ -1333,28 +1502,7 @@
             }
         }
 
-        // Interactive Trigger Simulator Tabs
-        function switchIgTrigger(key) {
-            const keys = ['reel', 'story', 'dm'];
-            keys.forEach(function(k) {
-                const tab = document.getElementById('ig-tab-' + k);
-                const panel = document.getElementById('ig-panel-' + k);
-                const isActive = (k === key);
-                if (tab) {
-                    tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
-                    if (isActive) {
-                        tab.className = 'px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition border border-pink-700 bg-pink-700 text-white shadow-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange focus-visible:ring-offset-2';
-                    } else {
-                        tab.className = 'px-5 py-3 rounded-xl text-xs sm:text-sm font-bold transition border border-slate-200 bg-white text-slate-700 hover:border-pink-300 hover:bg-pink-50/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bikOrange focus-visible:ring-offset-2';
-                    }
-                }
-                if (panel) {
-                    panel.hidden = !isActive;
-                }
-            });
-        }
-
-        // Interactive Instagram DM Revenue Estimator
+        // Transparent Instagram DM Revenue Estimator (Exact Formula)
         function updateIgRoiCalc() {
             const verticalEl = document.getElementById('igVerticalSelect');
             const commentsEl = document.getElementById('igMonthlyComments');
@@ -1365,20 +1513,51 @@
             const comments = Math.max(100, Number(commentsEl.value) || 3500);
             const ticket = Math.max(100, Number(ticketEl.value) || 1899);
 
-            // ~33% of comment threads click through to checkout * vertical close rate, or direct buyer ratio
-            const paidOrders = Math.max(1, Math.round(comments * convRate * 0.33));
+            const openedDms = Math.round(comments * 0.88);
+            const paidOrders = Math.max(1, Math.round(comments * convRate));
             const monthlyRev = paidOrders * ticket;
 
             const cDisp = document.getElementById('igCommentsDisplay');
             const revOut = document.getElementById('igMonthlyRevenueOut');
             const dmsOut = document.getElementById('igAutoDmsOut');
+            const openedOut = document.getElementById('igOpenedDmsOut');
             const ordOut = document.getElementById('igPaidOrdersOut');
 
             if (cDisp) cDisp.textContent = comments.toLocaleString('en-IN');
             if (revOut) revOut.textContent = '₹' + monthlyRev.toLocaleString('en-IN');
             if (dmsOut) dmsOut.textContent = comments.toLocaleString('en-IN');
+            if (openedOut) openedOut.textContent = openedDms.toLocaleString('en-IN');
             if (ordOut) ordOut.textContent = paidOrders.toLocaleString('en-IN') + ' orders';
         }
+
+        // Transparent SaaS Pricing Switcher (Monthly/Annual & INR/USD)
+        const IG_PRICING_STATE = { billing: 'monthly', currency: 'INR' };
+        const IG_PRICING_TABLE = {
+            INR: { monthly: ['₹999', '₹2,999', '₹6,999'], annual: ['₹799', '₹2,399', '₹5,599'] },
+            USD: { monthly: ['$12', '$36', '$84'], annual: ['$9', '$29', '$67'] }
+        };
+        function renderIgPricing() {
+            const vals = IG_PRICING_TABLE[IG_PRICING_STATE.currency][IG_PRICING_STATE.billing];
+            const ids = ['igPriceStarter', 'igPriceGrowth', 'igPriceEnterprise'];
+            ids.forEach(function(id, idx) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = vals[idx];
+            });
+            const mBtn = document.getElementById('igPlanMonthlyBtn');
+            const aBtn = document.getElementById('igPlanAnnualBtn');
+            const iBtn = document.getElementById('igPlanInrBtn');
+            const uBtn = document.getElementById('igPlanUsdBtn');
+            if (mBtn && aBtn) {
+                mBtn.className = IG_PRICING_STATE.billing === 'monthly' ? 'px-3 py-1.5 rounded-lg bg-white text-bikDark shadow-sm cursor-pointer' : 'px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer';
+                aBtn.className = IG_PRICING_STATE.billing === 'annual' ? 'px-3 py-1.5 rounded-lg bg-white text-bikDark shadow-sm cursor-pointer' : 'px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer';
+            }
+            if (iBtn && uBtn) {
+                iBtn.className = IG_PRICING_STATE.currency === 'INR' ? 'px-3 py-1.5 rounded-lg bg-white text-bikDark shadow-sm cursor-pointer' : 'px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer';
+                uBtn.className = IG_PRICING_STATE.currency === 'USD' ? 'px-3 py-1.5 rounded-lg bg-white text-bikDark shadow-sm cursor-pointer' : 'px-3 py-1.5 rounded-lg text-slate-600 cursor-pointer';
+            }
+        }
+        function setIgPricingBilling(b) { IG_PRICING_STATE.billing = b; renderIgPricing(); }
+        function setIgPricingCurrency(c) { IG_PRICING_STATE.currency = c; renderIgPricing(); }
 
         // Interactive FAQ Accordion
         function toggleIgFaq(btn) {
@@ -1394,7 +1573,10 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', updateIgRoiCalc);
+        document.addEventListener('DOMContentLoaded', function() {
+            updateIgRoiCalc();
+            renderIgPricing();
+        });
 
         // =========================================================================
         // 🐆 END-TO-END HUMAN-LIKE INSTAGRAM N8N ENGINE & REALISTIC DM SIMULATOR
@@ -1451,9 +1633,36 @@
             }
         };
 
+        let igSimRunSeq = 0;
+        let igSimAbortController = null;
+        let igSimTimers = [];
+
+        function cancelPendingIgSim() {
+            igSimTimers.forEach(function(id) { clearTimeout(id); });
+            igSimTimers = [];
+            if (igSimAbortController) {
+                try { igSimAbortController.abort(); } catch (_) {}
+                igSimAbortController = null;
+            }
+            const box = document.getElementById('igDmThreadContainer');
+            if (box) {
+                box.querySelectorAll('.ig-typing-row').forEach(function(el) { el.remove(); });
+            }
+        }
+
+        function setActivePresetButton(activeKey) {
+            document.querySelectorAll('#igHumanPresetBar [data-ig-preset]').forEach(function(btn) {
+                const isActive = btn.getAttribute('data-ig-preset') === activeKey;
+                btn.className = isActive
+                    ? 'px-3.5 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 border border-pink-700 text-white text-xs font-bold transition cursor-pointer shadow-sm'
+                    : 'px-3.5 py-2 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 text-xs font-bold transition cursor-pointer shadow-sm';
+            });
+        }
+
         function loadIgHumanPreset(key) {
             const p = IG_HUMAN_PRESETS[key];
             if (!p) return;
+            setActivePresetButton(key);
             document.getElementById('igSimChannel').value = p.channel;
             document.getElementById('igSimUsername').value = p.username;
             document.getElementById('igSimFullName').value = p.name;
@@ -1463,9 +1672,11 @@
         }
 
         function clearIgChatHistory() {
+            igSimRunSeq++;
+            cancelPendingIgSim();
             const box = document.getElementById('igDmThreadContainer');
             if (box) {
-                box.innerHTML = '<div class="text-center text-[11px] text-slate-400 py-8">Chat reset. Trigger any Instagram Reel comment, Story mention, or DM above!</div>';
+                box.innerHTML = '<div class="text-center text-[11px] text-slate-500 py-8">Chat reset. Trigger any Instagram Reel comment, Story mention, or DM above!</div>';
             }
         }
 
@@ -1484,11 +1695,11 @@
             const div = document.createElement('div');
             div.className = 'flex flex-col items-end space-y-1';
             div.innerHTML = `
-                <span class="text-[10px] text-slate-400 font-mono">${escapeIgHtml(username)} • ${escapeIgHtml(channelLabel)}</span>
+                <span class="text-[10px] text-slate-500 font-mono">${escapeIgHtml(username)} • ${escapeIgHtml(channelLabel)}</span>
                 <div class="max-w-[82%] px-4 py-2.5 rounded-2xl text-white text-xs leading-relaxed shadow-md" style="background: linear-gradient(90deg, #db2777, #9333ea);">
                     ${escapeIgHtml(text)}
                 </div>
-                <span class="text-[10px] text-slate-400 font-mono ig-seen-receipt">Delivered</span>
+                <span class="text-[10px] text-slate-500 font-mono ig-seen-receipt">Delivered</span>
             `;
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
@@ -1499,7 +1710,7 @@
             const box = document.getElementById('igDmThreadContainer');
             if (!box) return null;
             const div = document.createElement('div');
-            div.className = 'flex items-center gap-2.5';
+            div.className = 'flex items-center gap-2.5 ig-typing-row';
             div.innerHTML = `
                 <img src="images/flying_cheetah_logo_one_tail.png" alt="Flying Cheetah Concierge" class="w-6 h-6 rounded-full object-cover border border-pink-300 shrink-0" width="1024" height="1024" decoding="async" loading="lazy">
                 <div class="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 text-slate-700 text-xs flex items-center gap-1.5 shadow-sm">
@@ -1514,6 +1725,16 @@
             return div;
         }
 
+        function unlockFollowGateInChat() {
+            const fol = document.getElementById('igSimFollower');
+            const ch = document.getElementById('igSimChannel');
+            const txt = document.getElementById('igSimText');
+            if (fol) fol.value = 'true';
+            if (ch) ch.value = 'direct_dm';
+            if (txt) txt.value = 'Followed ✅ Please unlock my 15% secret link!';
+            runIgHumanAutomation();
+        }
+
         function appendBotBubble(text, card) {
             const box = document.getElementById('igDmThreadContainer');
             if (!box) return;
@@ -1522,6 +1743,9 @@
             let cardHtml = '';
             if (card && card.title) {
                 const btns = (card.buttons || []).map(function(b) {
+                    if (b && b.action === 'unlock_follow_gate') {
+                        return `<button type="button" onclick="unlockFollowGateInChat()" class="block w-full text-center px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition cursor-pointer">${escapeIgHtml(b.label || 'Followed ✅ Unlock Link')}</button>`;
+                    }
                     const rawUrl = String((b && b.url) || '#');
                     const safeUrl = /^(https?:\/\/|\/|[a-z0-9_.-]+\.html)/i.test(rawUrl) ? escapeIgHtml(rawUrl) : '#';
                     return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="block w-full text-center px-3 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-[11px] transition">${escapeIgHtml(b.label || 'Open')}</a>`;
@@ -1565,11 +1789,10 @@
                 btn.textContent = chip;
                 btn.onclick = function() {
                     if (/followed/i.test(chip)) {
-                        document.getElementById('igSimFollower').value = 'true';
-                        document.getElementById('igSimChannel').value = 'direct_dm';
-                    } else {
-                        document.getElementById('igSimChannel').value = 'direct_dm';
+                        unlockFollowGateInChat();
+                        return;
                     }
+                    document.getElementById('igSimChannel').value = 'direct_dm';
                     document.getElementById('igSimText').value = chip;
                     runIgHumanAutomation();
                 };
@@ -1592,35 +1815,69 @@
             const txt = (payload.text || '').toLowerCase();
             const name = (payload.name || 'Friend').split(' ')[0];
             const user = payload.username || '@shopper';
-            const isHinglish = /\b(kya|hai|kitne|ka|kab|mil|milega|yaar|bhejo|chahiye|kam|discount|mehenga)\b/i.test(txt);
+            const isHinglish = /\b(kya|hai|kitne|kab|mil|milega|yaar|bhejo|chahiye|kam|mehenga|bhai|aayega|karo)\b/i.test(txt);
+            const langLabel = isHinglish ? 'Hinglish (Natural Conversational)' : 'English (Warm Conversational)';
 
-            if (!payload.is_follower && payload.trigger_type === 'follow_gate') {
+            if (!payload.is_follower && (payload.trigger_type === 'follow_gate' || payload.trigger_type === 'reel_comment')) {
                 return {
                     detected_intent: 'follow_gate_lock',
-                    detected_language: isHinglish ? 'Hinglish' : 'English',
+                    detected_language: langLabel,
                     instagram_response: {
-                        public_comment_reply: `Hey ${user}! Follow @flyingcheetah.labs so Instagram lets me DM you the secret link! 🙌`,
+                        public_comment_reply: `Hey ${user}! Follow @flyingcheetah.labs so Instagram unlocks your DM—just sent a quick note to your requests! 🙌`,
                         dm_bubble_1: `Hey ${name}! 👋 Saw your comment on our Reel just now!`,
-                        dm_bubble_2: `Because of Instagram's DM filter, I can only unlock the secret 15% link for followers 😅 Quickly hit Follow on @flyingcheetah.labs and tap 'Followed ✅' below!`,
+                        dm_bubble_2: `Because of Instagram's DM filter, I can only unlock the secret 15% link for followers 😅 Tap Follow on @flyingcheetah.labs and click 'Followed ✅ Unlock Link' below—I'll reveal it right here!`,
                         interactive_card: {
                             badge: 'FOLLOW GATE ACTIVE',
                             title: '🔒 Follower-Only Secret Link & 15% Perk',
-                            subtitle: 'Follow @flyingcheetah.labs and tap below to unlock instant access',
-                            buttons: [{ label: 'Followed ✅ Unlock Link', url: 'demo.html' }]
+                            subtitle: 'Tap below to verify follow & unlock instant checkout inside this chat',
+                            buttons: [{ label: 'Followed ✅ Unlock Link', action: 'unlock_follow_gate' }]
                         },
                         quick_replies: ['Followed ✅', 'Price details?', 'Talk to Founder']
                     },
-                    automation_telemetry: { supabase_lead_uuid: 'live-ig-' + Date.now() }
+                    automation_telemetry: { supabase_lead_uuid: 'demo-preview' }
                 };
             }
+
+            if (/\b(xxs|xs|s|m|l|xl|xxl|2xl|3xl|size|black|white|indigo|ivory|navy|color|colour|stock)\b/i.test(txt)) {
+                const sizeMatch = txt.match(/\b(xxs|xs|s|m|l|xl|xxl|2xl|3xl)\b/i);
+                const colorMatch = txt.match(/\b(black|white|indigo|ivory|navy|emerald|red|beige|olive)\b/i);
+                const askedSize = sizeMatch ? sizeMatch[1].toUpperCase() : 'your size';
+                const askedColor = colorMatch ? (colorMatch[1][0].toUpperCase() + colorMatch[1].slice(1)) : 'Festive Silk';
+                return {
+                    detected_intent: 'sizing_and_variant_inquiry',
+                    detected_language: langLabel,
+                    instagram_response: {
+                        public_comment_reply: null,
+                        dm_bubble_1: isHinglish
+                            ? `Hey ${name}! Abhi Mumbai warehouse live stock check kiya for *Size ${askedSize}* (${askedColor})! ✅`
+                            : `Hey ${name}! Just checked live Mumbai warehouse inventory for *Size ${askedSize}* in *${askedColor}*! ✅`,
+                        dm_bubble_2: isHinglish
+                            ? `*${askedColor} — Size ${askedSize}* abhi ready stock me hai (3 units left). Mumbai me 30-min Borzo Express delivery active hai—niche tap karke apna piece reserve kar lo!`
+                            : `*${askedColor} — Size ${askedSize}* is in stock right now (3 units left) and eligible for same-day 30-min Borzo Express dispatch in Mumbai or 48h pan-India. Tap below to reserve yours!`,
+                        interactive_card: {
+                            badge: 'LIVE STOCK VERIFIED',
+                            title: `${askedColor} — Size ${askedSize} Ready to Ship`,
+                            subtitle: '3 units in stock • 1-Tap UPI Checkout & Express Dispatch',
+                            buttons: [{ label: `Reserve Size ${askedSize} via UPI ➔`, url: 'store.html' }]
+                        },
+                        quick_replies: ['Is COD available?', 'Any extra discount?', 'Track my order']
+                    },
+                    automation_telemetry: { supabase_lead_uuid: 'demo-preview' }
+                };
+            }
+
             if (/track|order|fc-|kab aayega/i.test(txt) || payload.trigger_type === 'order_tracking') {
                 return {
                     detected_intent: 'order_tracking',
-                    detected_language: isHinglish ? 'Hinglish (Conversational)' : 'English',
+                    detected_language: langLabel,
                     instagram_response: {
                         public_comment_reply: null,
-                        dm_bubble_1: `Hey ${name}! Abhi check karta hoon aapka order—ek second dena bas 🔍`,
-                        dm_bubble_2: `Mil gaya! ✅ Aapka package Borzo Express rider *Ramesh Shinde* (+91 98200 11998) ke paas hai aur *18 minutes* me aapke doorstep par pahunch raha hai!`,
+                        dm_bubble_1: isHinglish
+                            ? `Hey ${name}! Abhi check karta hoon aapka order—ek second dena bas 🔍`
+                            : `Hey ${name}! Checking your live Borzo Express dispatch status right now—one second 🔍`,
+                        dm_bubble_2: isHinglish
+                            ? `Mil gaya! ✅ Aapka package Borzo Express rider *Ramesh Shinde* (+91 98200 11998) ke paas hai aur *18 minutes* me aapke doorstep par pahunch raha hai!`
+                            : `Found it! ✅ Your package is with Borzo Express rider *Ramesh Shinde* (+91 98200 11998) and arriving at your doorstep in *18 minutes*!`,
                         interactive_card: {
                             badge: 'BORZO EXPRESS LIVE',
                             title: '🛵 Live Rider GPS: Order #FC-MUM-7721',
@@ -1629,17 +1886,22 @@
                         },
                         quick_replies: ['Thank you! 🙌', 'Show new arrivals', 'Book Demo']
                     },
-                    automation_telemetry: { supabase_lead_uuid: 'live-ig-' + Date.now() }
+                    automation_telemetry: { supabase_lead_uuid: 'demo-preview' }
                 };
             }
+
             if (/discount|expensive|mehenga|kam karo|offer|coupon/i.test(txt)) {
                 return {
                     detected_intent: 'human_negotiation_discount',
-                    detected_language: 'Hinglish (Warm Stylist)',
+                    detected_language: langLabel,
                     instagram_response: {
                         public_comment_reply: null,
-                        dm_bubble_1: `Haha ${name}, aapke liye kuch special kar dete hain! 😄❤️`,
-                        dm_bubble_2: `Aapne DM par personally pucha hai toh mera insider code *VIP15* use kar lo—seedha *₹350 flat off* + *Free Express Shipping* mil jayegi!`,
+                        dm_bubble_1: isHinglish
+                            ? `Haha ${name}, aapke liye kuch special kar dete hain! 😄❤️`
+                            : `Haha ${name}, let me hook you up with an insider DM perk! 😄❤️`,
+                        dm_bubble_2: isHinglish
+                            ? `Aapne DM par personally pucha hai toh mera insider code *VIP15* use kar lo—seedha *₹350 flat off* + *Free Express Shipping* mil jayegi!`
+                            : `Since you messaged us directly, use my personal insider code *VIP15* for flat *₹350 off* + *Free Express Shipping*—already auto-applied below!`,
                         interactive_card: {
                             badge: 'FOUNDER INSIDER DEAL',
                             title: '🔥 Secret DM Perk: Flat ₹350 Off + Free Express Delivery',
@@ -1648,32 +1910,75 @@
                         },
                         quick_replies: ['Claim VIP15 Deal ⚡', 'Is COD available?', 'Thanks so much! ❤️']
                     },
-                    automation_telemetry: { supabase_lead_uuid: 'live-ig-' + Date.now() }
+                    automation_telemetry: { supabase_lead_uuid: 'demo-preview' }
                 };
             }
+
+            if (payload.trigger_type === 'story_mention' || /story|shoutout|tagged/i.test(txt)) {
+                return {
+                    detected_intent: 'story_gratitude_ugc',
+                    detected_language: langLabel,
+                    instagram_response: {
+                        public_comment_reply: null,
+                        dm_bubble_1: `Omg ${name}!! 🥹❤️ Thank you SO much for the Story shoutout—our whole team just saw it!`,
+                        dm_bubble_2: `I just unlocked a ₹300 VIP reward code (*STORY300*) for your next order ✨ Mind if we reshare your Story to our official Highlights with full credit to ${user}?`,
+                        interactive_card: {
+                            badge: 'VIP CREATOR PERK',
+                            title: '🎁 ₹300 VIP Story Mention Reward Unlocked',
+                            subtitle: 'Auto-Applied Code: STORY300 • Valid on all D2C collections',
+                            buttons: [{ label: 'Redeem ₹300 Reward ➔', url: 'store.html?coupon=STORY300' }]
+                        },
+                        quick_replies: ['Yes please reshare! 🙌', 'Shop with STORY300', 'Book 1-on-1 Demo']
+                    },
+                    automation_telemetry: { supabase_lead_uuid: 'demo-preview' }
+                };
+            }
+
             return {
                 detected_intent: 'catalog_price_link',
-                detected_language: isHinglish ? 'Hinglish (Conversational)' : 'English (Warm)',
+                detected_language: langLabel,
                 instagram_response: {
-                    public_comment_reply: payload.trigger_type === 'reel_comment' ? `Hey ${user}! Abhi just aapke DM me direct link + 15% secret code bhej diya hai ✨ Check kar lo!` : null,
-                    dm_bubble_1: `Hey ${name}! 👋 Thanks so much for reaching out! Jaisa aapne manga tha, ye rahi exact details:`,
-                    dm_bubble_2: `*Festive Silk Co-ord Set* abhi ready stock me hai (₹2,199 with 15% Reel Exclusive Off ✨). Sabhi sizes (XS to XL) available hain aur Mumbai me 30-min express delivery bhi active hai!`,
+                    public_comment_reply: payload.trigger_type === 'reel_comment'
+                        ? (isHinglish
+                            ? `Hey ${user}! Abhi just aapke DM me direct link + 15% secret code bhej diya hai ✨ Check kar lo!`
+                            : `Hey ${user}! Just slid the direct product link + 15% Reel code straight into your DMs ✨`)
+                        : null,
+                    dm_bubble_1: isHinglish
+                        ? `Hey ${name}! 👋 Thanks so much for reaching out! Jaisa aapne manga tha, ye rahi exact details:`
+                        : `Hey ${name}! 👋 Thanks so much for reaching out! Here are the exact details you asked for:`,
+                    dm_bubble_2: isHinglish
+                        ? `*Festive Silk Co-ord Set* abhi ready stock me hai (₹2,199 with 15% Reel Exclusive Off ✨). Sabhi sizes (XS to XXL) available hain aur Mumbai me 30-min express delivery bhi active hai!`
+                        : `*Festive Silk Co-ord Set* is in stock right now at ₹2,199 (15% Reel Exclusive Off ✨) in XS to XXL with 30-min Mumbai express delivery!`,
                     interactive_card: {
                         badge: 'VIRAL REEL EXCLUSIVE',
                         title: '✨ Festive Silk Co-ord Set — ₹2,199 (15% Reel Off)',
-                        subtitle: 'In Stock: XS, S, M, L, XL • 1-Tap UPI & 18-Min Mumbai Express Dispatch',
+                        subtitle: 'In Stock: XS–XXL • 1-Tap UPI & 18-Min Mumbai Express Dispatch',
                         buttons: [
                             { label: '1-Tap UPI Checkout (₹2,199) ➔', url: 'store.html' },
-                            { label: 'Try Live Website Demo 🌐', url: 'demo.html' }
+                            { label: 'Connect Your Own Instagram ↗', url: '#ig-self-serve-dashboard' }
                         ]
                     },
-                    quick_replies: ['Size M available?', 'Yaar thoda discount karo 🎁', 'Where is my order FC-7721?', 'Book 1-on-1 Demo 📅']
+                    quick_replies: ['Do you have XXL in black?', 'Yaar thoda discount karo 🎁', 'Where is my order FC-7721?', 'Book 1-on-1 Demo 📅']
                 },
-                automation_telemetry: { supabase_lead_uuid: 'live-ig-' + Date.now() }
+                automation_telemetry: { supabase_lead_uuid: 'demo-preview' }
             };
         }
 
+        function getSimulatorApiBase() {
+            if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.getApiBase === 'function') {
+                return window.FC_AUTH_CORE.getApiBase();
+            }
+            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                return window.location.port === '8000' ? '' : 'http://localhost:8000';
+            }
+            return '';
+        }
+
         async function runIgHumanAutomation() {
+            igSimRunSeq++;
+            const mySeq = igSimRunSeq;
+            cancelPendingIgSim();
+
             const channel = document.getElementById('igSimChannel')?.value || 'reel_comment';
             const username = document.getElementById('igSimUsername')?.value || '@riya.kapoor';
             const fullName = document.getElementById('igSimFullName')?.value || 'Riya Kapoor';
@@ -1683,62 +1988,89 @@
 
             if (btn) {
                 btn.disabled = true;
-                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Running n8n Human Persona Engine...';
+                btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Running Human Persona Engine...';
             }
 
             const seenEl = appendShopperBubble(username, text, channel.replace('_', ' ').toUpperCase());
 
             const payload = {
+                event_type: channel,
                 trigger_type: channel,
                 username: username,
                 name: fullName,
                 is_follower: isFollower,
+                comment_text: text,
+                message: text,
                 text: text
             };
 
             let data = buildLocalHumanFallback(payload);
-            let badgeLabel = '● ENGINE EXECUTED (200 OK)';
+            let badgeLabel = '● LOCAL DEMO PREVIEW';
+            let crmLabel = 'Preview Mode (Start FastAPI :8000 for live DB)';
 
             if (window.location.protocol !== 'file:') {
                 try {
-                    const ctrl = new AbortController();
-                    const timer = setTimeout(function() { ctrl.abort(); }, 8000);
-                    const apiRes = await fetch('/api/ig-studio?action=trigger', {
+                    igSimAbortController = new AbortController();
+                    const timer = setTimeout(function() { if (igSimAbortController) igSimAbortController.abort(); }, 6000);
+                    igSimTimers.push(timer);
+                    const endpoint = getSimulatorApiBase() + '/api/v1/ig-studio?action=trigger';
+                    const apiRes = await fetch(endpoint, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(Object.assign({}, payload, { source: 'landing_sandbox' })),
-                        signal: ctrl.signal
+                        signal: igSimAbortController.signal
                     });
                     clearTimeout(timer);
+                    if (mySeq !== igSimRunSeq) return;
                     if (apiRes.ok) {
                         const apiJson = await apiRes.json();
-                        if (apiJson && apiJson.response && apiJson.response.instagram_response) {
-                            data = apiJson.response;
-                            if (apiJson.run && apiJson.run.id) {
-                                data.automation_telemetry = Object.assign({}, data.automation_telemetry || {}, {
-                                    supabase_lead_uuid: apiJson.run.id
-                                });
-                            }
-                            badgeLabel = apiJson.n8n_execution_status === 'live'
+                        if (mySeq !== igSimRunSeq) return;
+                        if (apiJson && apiJson.private_dm_bubble_1) {
+                            const cardObj = apiJson.interactive_card || null;
+                            const mappedCard = cardObj ? {
+                                badge: cardObj.badge || 'INSTAGRAM DM CARD',
+                                title: cardObj.title || 'Interactive Checkout Card',
+                                subtitle: cardObj.subtitle || 'Meta Graph API • 1-Tap UPI',
+                                buttons: cardObj.action === 'unlock_follow_gate'
+                                    ? [{ label: cardObj.cta_label || 'Followed ✅ Unlock Link', action: 'unlock_follow_gate' }]
+                                    : [{ label: cardObj.cta_label || '1-Tap UPI Checkout ➔', url: cardObj.checkout_url || 'store.html' }]
+                            } : null;
+                            data = {
+                                detected_intent: apiJson.detected_intent || data.detected_intent,
+                                detected_language: apiJson.language_tone || data.detected_language,
+                                instagram_response: {
+                                    public_comment_reply: apiJson.public_comment_reply || null,
+                                    dm_bubble_1: apiJson.private_dm_bubble_1,
+                                    dm_bubble_2: apiJson.private_dm_bubble_2 || '',
+                                    interactive_card: mappedCard,
+                                    quick_replies: data.instagram_response.quick_replies
+                                },
+                                automation_telemetry: {
+                                    supabase_lead_uuid: apiJson.supabase_lead_uuid || apiJson.execution_mode || 'fastapi_synced'
+                                }
+                            };
+                            badgeLabel = apiJson.execution_mode === 'n8n_live'
                                 ? '● n8n LIVE EXECUTED (200 OK)'
-                                : '● STUDIO API EXECUTED (200 OK)';
+                                : '● FASTAPI ENGINE (200 OK)';
+                            crmLabel = apiJson.execution_mode === 'n8n_live' ? 'Synced Live via n8n' : 'Verified via FastAPI';
                         }
+                    } else {
+                        badgeLabel = '● LOCAL DEMO PREVIEW (API HTTP ' + apiRes.status + ')';
                     }
                 } catch (_) {
-                    badgeLabel = '● FALLBACK EXECUTED (200 OK)';
+                    if (mySeq !== igSimRunSeq) return;
+                    badgeLabel = '● LOCAL DEMO PREVIEW';
                 }
             }
 
-            const ig = data.instagram_response;
-            const tel = data.automation_telemetry || {};
+            if (mySeq !== igSimRunSeq) return;
 
-            // Update Telemetry Panel
+            const ig = data.instagram_response;
             document.getElementById('igTelStatusBadge').textContent = badgeLabel;
             document.getElementById('igTelIntent').textContent = data.detected_intent || 'catalog_price_link';
-            document.getElementById('igTelTone').textContent = data.detected_language || 'Hinglish';
-            document.getElementById('igTelSupabase').textContent = 'UUID: ' + String(tel.supabase_lead_uuid || 'synced').slice(0, 14) + '...';
+            document.getElementById('igTelTone').textContent = data.detected_language || 'English (Warm Conversational)';
+            document.getElementById('igTelSupabase').textContent = crmLabel;
 
-            // Update Public Comment Banner if applicable
             const pubBanner = document.getElementById('igPublicCommentBanner');
             if (pubBanner) {
                 if (ig.public_comment_reply) {
@@ -1751,21 +2083,22 @@
                 }
             }
 
-            // Step 1: Mark Seen like a real human
-            setTimeout(function() {
+            // Step 1: Mark Seen -> Step 2: Bubble 1 -> Step 3: Bubble 2 + Card (guarded by mySeq)
+            igSimTimers.push(setTimeout(function() {
+                if (mySeq !== igSimRunSeq) return;
                 if (seenEl) {
                     seenEl.textContent = 'Seen just now ✓✓';
                     seenEl.className = 'text-[10px] text-emerald-700 font-mono ig-seen-receipt';
                 }
-                // Step 2: Show Typing Bubble 1
                 const typing1 = showTypingIndicator();
-                setTimeout(function() {
+                igSimTimers.push(setTimeout(function() {
+                    if (mySeq !== igSimRunSeq) { if (typing1) typing1.remove(); return; }
                     if (typing1) typing1.remove();
                     appendBotBubble(ig.dm_bubble_1, null);
 
-                    // Step 3: Show Typing Bubble 2 + Interactive Card
                     const typing2 = showTypingIndicator();
-                    setTimeout(function() {
+                    igSimTimers.push(setTimeout(function() {
+                        if (mySeq !== igSimRunSeq) { if (typing2) typing2.remove(); return; }
                         if (typing2) typing2.remove();
                         appendBotBubble(ig.dm_bubble_2, ig.interactive_card);
                         renderQuickReplies(ig.quick_replies);
@@ -1773,9 +2106,9 @@
                             btn.disabled = false;
                             btn.innerHTML = '<i class="fa-brands fa-instagram text-base" aria-hidden="true"></i><span>Trigger Human-Like Instagram AI</span>';
                         }
-                    }, 850);
-                }, 700);
-            }, 300);
+                    }, 650));
+                }, 550));
+            }, 250));
         }
 
     </script>

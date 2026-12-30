@@ -34,13 +34,19 @@
         return '';
     }
 
-    // Helper: Toast notification
+    // Helper: Toast notification (prefers global window.fcToast, then FC_LEADS.showToast, then safe fallback)
     function showAuthToast(message, type = 'success') {
         if (!document || typeof document.createElement !== 'function') return;
+        if (typeof window.fcToast === 'function') {
+            const mappedType = type === 'notice' ? 'warning' : (type || 'info');
+            window.fcToast(message, mappedType);
+            return;
+        }
         if (window.FC_LEADS && typeof window.FC_LEADS.showToast === 'function') {
             window.FC_LEADS.showToast(message, type);
             return;
         }
+        if (!document.body) return;
         let container = document.getElementById('fcToastContainer');
         if (!container) {
             container = document.createElement('div');
@@ -435,7 +441,7 @@
                 return;
             }
 
-            // If already pointing to demo.html, allow normal browser navigation
+            // If explicitly pointing to demo.html, allow normal browser navigation
             if (target.tagName === 'A' && target.getAttribute('href') && target.getAttribute('href').includes('demo.html')) {
                 return;
             }
@@ -446,7 +452,11 @@
                     return;
                 }
                 e.preventDefault();
-                window.location.href = 'demo.html';
+                if (currentUser) {
+                    window.location.href = 'instagram-automation.html';
+                } else {
+                    openAuthModal('trial');
+                }
                 return;
             }
 
@@ -465,7 +475,11 @@
 
             if (isStartFreeBtn) {
                 e.preventDefault();
-                window.location.href = 'demo.html';
+                if (currentUser) {
+                    window.location.href = 'instagram-automation.html';
+                } else {
+                    openAuthModal('trial');
+                }
                 return;
             }
 
@@ -504,21 +518,24 @@
             subject: `🔐 User Login / Sign-up Alert: ${name} (${user.email})`
         };
 
-        // Primary: Serverless email endpoint
+        // Primary: Serverless email endpoint (skip on local static dev server to avoid 404 console errors)
         let smtpDispatched = false;
-        try {
-            const emailResp = await fetch('/api/send-email', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (emailResp.ok) {
-                const emailJson = await emailResp.json().catch(() => ({}));
-                if (emailJson && emailJson.dispatched === true) {
-                    smtpDispatched = true;
+        const isLocalHost = typeof window !== 'undefined' && window.location && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+        if (!isLocalHost) {
+            try {
+                const emailResp = await fetch('/api/send-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (emailResp.ok) {
+                    const emailJson = await emailResp.json().catch(() => ({}));
+                    if (emailJson && emailJson.dispatched === true) {
+                        smtpDispatched = true;
+                    }
                 }
-            }
-        } catch (e) {}
+            } catch (e) {}
+        }
 
         // Fallback: Direct FormSubmit endpoint (only when serverless SMTP did not dispatch)
         if (!smtpDispatched) {

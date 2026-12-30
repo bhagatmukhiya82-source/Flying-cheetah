@@ -86,7 +86,7 @@
     <section aria-label="Studio Shell" class="max-w-[1600px] mx-auto flex min-h-[calc(100vh-4rem)] relative">
 
         <!-- COLLAPSIBLE LEFT VERTICAL SIDEBAR -->
-        <aside id="studioSidebar" data-testid="studio-sidebar" data-collapsed="false" aria-label="Studio Workspace Sidebar" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:static lg:translate-x-0 bg-white border-r border-slate-200 flex flex-col justify-between py-4 px-3 select-none">
+        <aside id="studioSidebar" data-testid="studio-sidebar" data-collapsed="false" aria-label="Studio Workspace Sidebar" class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto lg:translate-x-0 bg-white border-r border-slate-200 flex flex-col justify-between py-4 px-3 select-none">
             <div class="space-y-4">
                 <!-- Workspace Switcher -->
                 <div class="relative">
@@ -178,15 +178,15 @@
                     <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <section class="space-y-1">
                             <h1 id="studioGreeting" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-                                Hello, Bhagat!
+                                Hello, Creator!
                             </h1>
                             <p class="text-xs sm:text-sm text-slate-600">
-                                Connected channel: <strong id="homeConnectedHandle" class="text-pink-700 font-semibold">@flyingcheetah.labs</strong> (Instagram Professional • n8n Engine <code class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">R0bBl2WdNu5o8kAS</code>)
+                                Connected channel: <strong id="homeConnectedHandle" class="text-pink-700 font-semibold">@flyingcheetah.labs</strong> (Instagram Professional • <span id="studioEngineLabel">Cloud Automation Engine</span><span id="studioEngineBadge" class="hidden">n8n Engine <code class="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">R0bBl2WdNu5o8kAS</code></span>)
                             </p>
                         </section>
                         <button type="button" onclick="window.FC_IG_STUDIO && window.FC_IG_STUDIO.openCreateModal()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs sm:text-sm transition shadow-sm cursor-pointer">
                             <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                            <span>+ New Automation</span>
+                            <span>New Automation</span>
                         </button>
                     </header>
 
@@ -382,7 +382,7 @@
                     </div>
                     <button id="btnNewAutomation" data-testid="new-automation-btn" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs sm:text-sm transition shadow-sm cursor-pointer">
                         <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                        <span>+ New Automation</span>
+                        <span>New Automation</span>
                     </button>
                 </div>
 
@@ -522,7 +522,7 @@
             <section id="view-analytics" aria-labelledby="analyticsViewHeading" hidden class="space-y-6">
                 <div>
                     <h2 id="analyticsViewHeading" class="text-2xl font-extrabold text-slate-900">7-Day Conversion Analytics &amp; Run Logs</h2>
-                    <p class="text-xs sm:text-sm text-slate-600">Real-time attribution across Comment-to-DM funnels, Story mentions, and n8n workflow <code class="font-mono">R0bBl2WdNu5o8kAS</code>.</p>
+                    <p class="text-xs sm:text-sm text-slate-600">Real-time attribution across Comment-to-DM funnels, Story mentions, and <span class="fc-studio-workflow-mask">Cloud Automation Engine</span><span class="fc-studio-workflow-id hidden">n8n workflow <code class="font-mono">R0bBl2WdNu5o8kAS</code></span>.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -549,7 +549,7 @@
                 </div>
 
                 <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
-                    <h3 class="text-base font-bold text-slate-900">Recent Execution Telemetry (<code class="font-mono text-xs text-pink-700">R0bBl2WdNu5o8kAS</code>)</h3>
+                    <h3 class="text-base font-bold text-slate-900">Recent Execution Telemetry (<span class="fc-studio-workflow-mask text-xs font-mono text-pink-700">Live Engine</span><code class="fc-studio-workflow-id hidden font-mono text-xs text-pink-700">R0bBl2WdNu5o8kAS</code>)</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse min-w-[560px] text-xs">
                             <thead>
@@ -593,7 +593,8 @@
                     <div class="rounded-2xl bg-white border border-slate-200 p-6 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-base font-bold text-slate-900">Cloud Webhook &amp; n8n Engine Bridge</h3>
-                            <span class="px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-mono font-bold">R0bBl2WdNu5o8kAS</span>
+                            <span class="fc-studio-workflow-mask px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-mono font-bold">Cloud Bridge</span>
+                            <span class="fc-studio-workflow-id hidden px-2.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-mono font-bold">R0bBl2WdNu5o8kAS</span>
                         </div>
                         <div class="space-y-3 text-xs">
                             <div>
@@ -612,10 +613,28 @@
         </main>
     </section>
 
+    <footer class="bg-white border-t border-slate-200 py-8 text-xs text-slate-600">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-2 font-bold text-slate-800">
+                <img src="images/flying_cheetah_logo_one_tail.png" alt="Flying Cheetah Logo" width="24" height="24" decoding="async" class="w-6 h-6 rounded-full object-cover border border-slate-200">
+                <span>Flying Cheetah Labs • Instagram Studio</span>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-6 font-medium">
+                <a href="index.html" class="hover:text-pink-700 transition">Home</a>
+                <a href="instagram-automation.html" class="hover:text-pink-700 transition">Instagram Automation</a>
+                <a href="privacy-policy.html" class="hover:text-pink-700 transition">Privacy Policy</a>
+                <a href="data-deletion.html" class="hover:text-pink-700 transition">Data Deletion</a>
+                <a href="terms-of-service.html" class="hover:text-pink-700 transition">Terms of Service</a>
+                <a href="refund-policy.html" class="hover:text-pink-700 transition">Refund Policy</a>
+            </div>
+            <div>© 2026 Flying Cheetah Labs. All rights reserved.</div>
+        </div>
+    </footer>
+
     <!-- ================================================================== -->
     <!-- MODAL 1: CREATE / EDIT AUTOMATION (#automationModal)               -->
     <!-- ================================================================== -->
-    <div id="automationModalBackdrop" hidden class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="automationModalBackdrop" hidden class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div id="automationModal" data-testid="automation-modal" role="dialog" aria-modal="true" aria-labelledby="automationModalTitle" class="w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
                 <h2 id="automationModalTitle" class="text-lg font-extrabold text-slate-900">Create Instagram Automation</h2>
@@ -723,7 +742,7 @@
     <!-- ================================================================== -->
     <!-- MODAL 2: LIVE TRIGGER & n8n TEST DRAWER (#triggerTestModal)        -->
     <!-- ================================================================== -->
-    <div id="triggerModalBackdrop" hidden class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="triggerModalBackdrop" hidden class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div id="triggerTestModal" role="dialog" aria-modal="true" aria-labelledby="triggerModalTitle" class="w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
                 <h2 id="triggerModalTitle" class="text-base font-extrabold text-slate-900">Test Live Instagram Trigger</h2>
@@ -762,6 +781,6 @@
     <script src="js/auth.js"></script>
     <script src="js/leads.js"></script>
     <script src="js/fc-widgets.js"></script>
-    <script src="js/instagram-studio.js"></script>
+    <script src="js/instagram-studio.js?v=20261230"></script>
 </body>
 </html>

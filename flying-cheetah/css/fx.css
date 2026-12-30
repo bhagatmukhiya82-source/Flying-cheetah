@@ -755,7 +755,7 @@ a.btn-shimmer:active {
     position: fixed;
     bottom: 1.5rem;
     right: 1.5rem;
-    z-index: 120;
+    z-index: 115;
     width: 44px;
     height: 44px;
     border-radius: 9999px;
@@ -784,6 +784,10 @@ a.btn-shimmer:active {
     color: #C2410C;
     transform: translateY(-2px) scale(1.04);
 }
+#fcBackToTop:focus-visible {
+    outline: 2px solid #FF6838;
+    outline-offset: 2px;
+}
 
 /* 13. ACCESSIBILITY: RESPECT PREFERS-REDUCED-MOTION */
 @media (prefers-reduced-motion: reduce) {
@@ -798,6 +802,14 @@ a.btn-shimmer:active {
     .marquee-content {
         animation: none !important;
         transform: none !important;
+    }
+    .fc-tab-enter,
+    #fcBackToTop,
+    #fcBackToTop.is-visible,
+    .fc-spotlight-ready::before {
+        animation: none !important;
+        transform: none !important;
+        transition: none !important;
     }
     html.fc-motion-ready .fc-reveal,
     html.fc-motion-ready .fc-reveal:not(.is-visible),

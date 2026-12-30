@@ -168,12 +168,14 @@
         if (document.getElementById('fcMobileDrawerOverlay')) return;
 
         const drawerHtml = `
-        <div id="fcMobileDrawerOverlay" class="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden">
+        <div id="fcMobileDrawerOverlay" class="fixed inset-0 z-[200] hidden bg-black/60 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 lg:hidden">
             <div id="fcMobileDrawer" class="fixed top-0 right-0 w-[300px] sm:w-[350px] max-w-[85vw] h-full bg-white shadow-2xl flex flex-col justify-between transform translate-x-full transition-transform duration-300 ease-out overflow-y-auto">
                 <!-- Top Brand & Close -->
                 <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80 sticky top-0 z-10 backdrop-blur-md">
                     <a href="index.html" class="flex items-center gap-2.5">
-                        <img src="images/flying_cheetah_logo_one_tail.png" alt="Flying Cheetah Logo" width="32" height="32" decoding="async" class="w-8 h-8 rounded-full object-cover border border-slate-200 shadow-sm">
+                        <span class="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-amber-500 text-white inline-flex items-center justify-center border border-orange-200 shadow-sm shrink-0" aria-hidden="true">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+                        </span>
                         <div class="flex flex-col text-left">
                             <span class="font-black text-xs tracking-tight font-display text-bikDark leading-none">FLYING CHEETAH</span>
                             <span class="text-[8px] text-orange-700 font-bold tracking-widest uppercase mt-0.5">AI COMMERCE</span>
@@ -274,12 +276,14 @@
                         <i class="fa-brands fa-whatsapp text-sm"></i>
                         <span>Chat With Founders</span>
                     </a>
-                    <div class="flex items-center justify-center gap-3 text-[11px] text-slate-600 pt-1">
-                        <a href="privacy-policy.html" class="hover:underline">Privacy</a>
+                    <div class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[11px] text-slate-600 pt-1">
+                        <a href="privacy-policy.html" class="hover:underline">Privacy Policy</a>
                         <span>•</span>
-                        <a href="terms-of-service.html" class="hover:underline">Terms</a>
+                        <a href="data-deletion.html" class="hover:underline">Data Deletion</a>
                         <span>•</span>
-                        <a href="refund-policy.html" class="hover:underline">Refunds</a>
+                        <a href="terms-of-service.html" class="hover:underline">Terms of Service</a>
+                        <span>•</span>
+                        <a href="refund-policy.html" class="hover:underline">Refund Policy</a>
                     </div>
                 </div>
             </div>
@@ -305,22 +309,34 @@
         if (!overlay || !drawer) return;
 
         const burgerBtn = document.getElementById('fcMobileMenuBtn');
-        const isOpen = !overlay.classList.contains('pointer-events-none');
+        const isOpen = !overlay.classList.contains('hidden') && !overlay.classList.contains('pointer-events-none');
         if (isOpen) {
             overlay.classList.add('opacity-0', 'pointer-events-none');
             drawer.classList.add('translate-x-full');
             drawer.classList.remove('fc-drawer-open');
+            setTimeout(() => {
+                if (overlay.classList.contains('pointer-events-none')) {
+                    overlay.classList.add('hidden');
+                }
+            }, 300);
             document.body.style.overflow = '';
             if (burgerBtn) burgerBtn.setAttribute('aria-expanded', 'false');
         } else {
-            overlay.classList.remove('opacity-0', 'pointer-events-none');
-            drawer.classList.remove('translate-x-full');
+            overlay.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                drawer.classList.remove('translate-x-full');
+                drawer.classList.add('fc-drawer-open');
+            });
             drawer.querySelectorAll('a').forEach((link, i) => {
                 link.style.transitionDelay = `${Math.min(i, 12) * 22}ms`;
             });
-            requestAnimationFrame(() => drawer.classList.add('fc-drawer-open'));
             document.body.style.overflow = 'hidden';
             if (burgerBtn) burgerBtn.setAttribute('aria-expanded', 'true');
+        }
+        const topBtn = document.getElementById('fcBackToTop');
+        if (topBtn && !isOpen) {
+            topBtn.classList.remove('is-visible');
         }
     }
 
@@ -332,13 +348,15 @@
                 const navRow = footer.querySelector('.flex-wrap, .space-x-4, .gap-4');
                 if (navRow) {
                     const legalSpan = document.createElement('span');
-                    legalSpan.className = 'flex items-center gap-3 border-l border-slate-300 pl-3 ml-2 text-slate-600 text-[11px]';
+                    legalSpan.className = 'flex flex-wrap items-center gap-3 border-l border-slate-300 pl-3 ml-2 text-slate-600 text-[11px]';
                     legalSpan.innerHTML = `
                         <a href="privacy-policy.html" class="hover:text-bikOrange transition">Privacy Policy</a>
                         <span>•</span>
-                        <a href="terms-of-service.html" class="hover:text-bikOrange transition">Terms</a>
+                        <a href="data-deletion.html" class="hover:text-bikOrange transition">Data Deletion</a>
                         <span>•</span>
-                        <a href="refund-policy.html" class="hover:text-bikOrange transition">Refunds</a>
+                        <a href="terms-of-service.html" class="hover:text-bikOrange transition">Terms of Service</a>
+                        <span>•</span>
+                        <a href="refund-policy.html" class="hover:text-bikOrange transition">Refund Policy</a>
                     `;
                     navRow.appendChild(legalSpan);
                 }
@@ -530,6 +548,17 @@
         }
 
         const header = document.querySelector('header');
+        const hasOpenOverlay = () => {
+            const drawer = document.getElementById('fcMobileDrawerOverlay');
+            if (drawer && !drawer.classList.contains('hidden') && !drawer.classList.contains('pointer-events-none')) {
+                return true;
+            }
+            const modalIds = ['fcAuthModal', 'fcForgotPasswordModal', 'fcGoogleEmailModal', 'fcMandatoryPhoneModal', 'fcAuditModal', 'fcSuccessModal'];
+            return modalIds.some((id) => {
+                const el = document.getElementById(id);
+                return el && !el.classList.contains('hidden') && !el.classList.contains('pointer-events-none');
+            });
+        };
         let ticking = false;
         const updateScrollState = () => {
             const docEl = document.documentElement;
@@ -541,7 +570,7 @@
                 header.classList.toggle('fc-scrolled', y > 18);
             }
             if (topBtn) {
-                topBtn.classList.toggle('is-visible', y > 480);
+                topBtn.classList.toggle('is-visible', y > 700 && !hasOpenOverlay());
             }
             ticking = false;
         };
@@ -566,25 +595,37 @@
             heroCurve.classList.add('fc-svg-draw');
         }
 
-        // Enhance primary brand CTA buttons across all 26 pages with subtle light shimmer sweep
+        // Enhance primary brand CTA buttons across all pages with subtle light shimmer sweep
         document.querySelectorAll('main a[class*="bg-orange-700"], main a[class*="bg-bikOrange"], main a[class*="bg-emerald-700"], main button[class*="bg-orange-700"], main button[class*="bg-bikOrange"], main button[class*="bg-emerald-700"]').forEach((cta) => {
             cta.classList.add('btn-shimmer');
         });
 
-        // Collect below-fold interactive cards, showcase frames, split columns & section headers
+        // Collect strictly intentional reveal targets (NEVER hide .product-card, forms, [data-category], #pricing, or generic bordered controls)
         const candidates = document.querySelectorAll(
-            'main section .card-anim, main section .fc-card-interactive, main section .fc-showcase-frame, main section > div > .text-center, main section .rounded-3xl.border, main section .rounded-2xl.border, [data-fc-reveal]'
+            'main section .card-anim, main section .fc-card-interactive, main section .fc-showcase-frame, main section > div > .text-center, [data-fc-reveal]'
         );
         const vh = window.innerHeight || 800;
         const toObserve = [];
 
         candidates.forEach((el) => {
-            if (el.closest('header') || el.closest('#fcHeroCard') || el.closest('table')) return;
+            if (
+                el.closest('header') ||
+                el.closest('#fcHeroCard') ||
+                el.closest('table') ||
+                el.closest('form') ||
+                el.closest('#pricing') ||
+                el.classList.contains('product-card') ||
+                el.classList.contains('pillar-content-block') ||
+                el.hasAttribute('data-category') ||
+                el.querySelector('input, select, textarea')
+            ) {
+                return;
+            }
             // Skip nested cards whose parent is already being revealed
             if (el.parentElement && el.parentElement.closest('.fc-reveal')) return;
             const rect = el.getBoundingClientRect();
             // Keep initial viewport above-the-fold elements 100% immediate for zero LCP delay
-            if (rect.top < vh * 0.92) {
+            if (rect.top < vh * 1.05) {
                 el.classList.add('is-visible');
                 return;
             }
@@ -594,7 +635,7 @@
                 const kids = Array.from(parent.children);
                 siblingIdx = Math.max(0, kids.indexOf(el)) % 4;
             }
-            el.style.setProperty('--fc-delay', `${siblingIdx * 65}ms`);
+            el.style.setProperty('--fc-delay', `${siblingIdx * 45}ms`);
             el.classList.add('fc-reveal');
             if (el.classList.contains('fc-showcase-frame')) {
                 el.classList.add('fc-reveal-scale');
@@ -605,7 +646,7 @@
         // Animated horizontal progress / metric bars
         const barTargets = document.querySelectorAll('main [data-fc-bar], main .h-2 > div[style*="width"], main .h-2\\.5 > div[style*="width"]');
         barTargets.forEach((bar) => {
-            if (bar.getBoundingClientRect().top >= vh * 0.92) {
+            if (bar.getBoundingClientRect().top >= vh * 1.05) {
                 bar.classList.add('fc-bar-anim');
                 toObserve.push(bar);
             }
@@ -620,17 +661,37 @@
                         obs.unobserve(entry.target);
                     }
                 });
-            }, { rootMargin: '0px 0px -5% 0px', threshold: 0.06 });
+            }, { rootMargin: '120px 0px 120px 0px', threshold: 0.01 });
 
             toObserve.forEach((el) => revealObserver.observe(el));
 
-            // Fail-safe: ensure any offscreen element becomes visible if user jumps via anchor
-            window.addEventListener('hashchange', () => {
-                document.querySelectorAll('.fc-reveal:not(.is-visible)').forEach((el) => {
+            // Sweep all elements inside or scrolled above the current viewport so fast scrolling/jumping never leaves anything stuck at opacity: 0
+            const revealVisibleAndPassed = () => {
+                const curVh = window.innerHeight || 800;
+                document.querySelectorAll('.fc-reveal:not(.is-visible), .fc-bar-anim:not(.is-visible)').forEach((el) => {
                     const r = el.getBoundingClientRect();
-                    if (r.top < (window.innerHeight || 800) * 1.1) el.classList.add('is-visible');
+                    if (r.top < curVh + 140) {
+                        el.classList.add('is-visible');
+                        revealObserver.unobserve(el);
+                    }
                 });
-            });
+            };
+
+            let sweepTick = false;
+            const scheduleSweep = () => {
+                if (!sweepTick) {
+                    sweepTick = true;
+                    requestAnimationFrame(() => {
+                        revealVisibleAndPassed();
+                        sweepTick = false;
+                    });
+                }
+            };
+
+            window.addEventListener('scroll', scheduleSweep, { passive: true });
+            window.addEventListener('resize', scheduleSweep, { passive: true });
+            window.addEventListener('hashchange', revealVisibleAndPassed);
+            setTimeout(revealVisibleAndPassed, 1200);
         }
 
         // Animated Tabular-Nums KPI Counters (below-the-fold only so above-the-fold hero KPIs are instant)

@@ -570,6 +570,7 @@
                 <!-- Video Element with Play/Pause Overlay & Auto-resume -->
                 <div class="relative aspect-video w-full bg-white flex items-center justify-center overflow-hidden" id="videoWrapper">
                     <video id="heroShowcaseVideo"
+                           aria-label="Flying Cheetah Autonomous Commerce Showcase Video"
                            class="w-full h-full object-cover"
                            controls
                            autoplay
@@ -577,11 +578,11 @@
                            loop
                            playsinline
                            webkit-playsinline
-                           preload="auto"
+                           preload="metadata"
                            poster="images/fly_video_poster.jpg">
                         <source src="videos/fly.mp4" type="video/mp4">
-                        Your browser does not support the video tag.
                     </video>
+                    <p class="sr-only">Flying Cheetah autonomous commerce showcase video</p>
 
                     <!-- Interactive Play/Pause Overlay -->
                     <div id="videoPlayOverlay" class="absolute inset-0 bg-white/35 flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none" onclick="toggleHeroVideo()">
@@ -1090,6 +1091,154 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TRANSPARENT SAAS PRICING & META OFFICIAL API TRUST STRIP -->
+    <section id="pricing" class="py-20 bg-white text-bikDark border-b border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-10 space-y-3">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-100 border border-orange-200 text-bikOrange text-xs font-bold uppercase tracking-widest">
+                    <i class="fa-solid fa-tags" aria-hidden="true"></i> Transparent SaaS Pricing • 0% Commission
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-bikDark font-display tracking-tight">
+                    Simple Plans Built for D2C Scale
+                </h2>
+                <p class="text-sm sm:text-base text-slateText max-w-2xl mx-auto">
+                    Keep 100% of every UPI and COD order. Start with a 14-day full-suite pilot with zero credit card required.
+                </p>
+
+                <!-- Monthly / Annual Billing Toggle -->
+                <div class="pt-3 flex items-center justify-center">
+                    <div role="group" aria-label="Billing Cycle" class="inline-flex items-center p-1 rounded-2xl bg-slate-100 border border-slate-200 shadow-inner">
+                        <button type="button" id="pricingBillingMonthly" aria-pressed="true" onclick="setPricingBilling('monthly')" class="px-4 py-2 rounded-xl bg-white text-bikDark shadow-sm text-xs font-black transition cursor-pointer">
+                            Monthly Billing
+                        </button>
+                        <button type="button" id="pricingBillingAnnual" aria-pressed="false" onclick="setPricingBilling('annual')" class="px-4 py-2 rounded-xl text-slate-600 hover:text-bikDark text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                            <span>Annual Billing</span>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase">Save 20%</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Pricing Tier Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch">
+                <!-- Tier 1: Free Trial -->
+                <div class="rounded-3xl border border-slate-200 bg-slate-50/70 p-6 flex flex-col justify-between shadow-sm hover:shadow-lg hover:border-orange-200 transition">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-black uppercase tracking-wider text-slate-700">14-Day Pilot</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">No Card Needed</span>
+                        </div>
+                        <h3 class="text-xl font-black text-bikDark font-display">Free Trial</h3>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span class="text-3xl font-black text-bikDark font-display" data-price-monthly="₹0" data-price-annual="₹0">₹0</span>
+                            <span class="text-xs font-semibold text-slate-500">/ 14 days • $0 USD</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">Test live Instagram Reel-to-DM &amp; WhatsApp order capture in minutes.</p>
+                        <ul class="mt-5 space-y-2.5 text-xs text-slate-700 border-t border-slate-200/80 pt-4">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>1 Instagram + 1 WhatsApp sandbox</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>2-Bubble human DM + Checkout link</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Live n8n webhook &amp; studio preview</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>0% transaction commission</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal('trial')" class="mt-6 w-full py-3 rounded-xl border-2 border-slate-300 hover:border-bikOrange bg-white hover:bg-orange-50 text-bikDark hover:text-bikOrange font-bold text-xs uppercase tracking-wider transition cursor-pointer">
+                        Start 14-Day Free Trial
+                    </button>
+                </div>
+
+                <!-- Tier 2: Starter -->
+                <div class="rounded-3xl border border-slate-200 bg-white p-6 flex flex-col justify-between shadow-sm hover:shadow-lg hover:border-pink-300 transition">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-black uppercase tracking-wider text-pink-700">Creator &amp; Boutique</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-[10px] font-bold">IG Pro</span>
+                        </div>
+                        <h3 class="text-xl font-black text-bikDark font-display">Starter</h3>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span class="text-3xl font-black text-bikDark font-display" data-price-monthly="₹1,499" data-price-annual="₹1,199">₹1,499</span>
+                            <span class="text-xs font-semibold text-slate-500">/mo <span data-usd-monthly="(~$18/mo)" data-usd-annual="(~$14/mo)">(~$18/mo)</span></span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">Built for creators and D2C storefronts scaling Reel Comment-to-DM sales.</p>
+                        <ul class="mt-5 space-y-2.5 text-xs text-slate-700 border-t border-slate-100 pt-4">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Unlimited Instagram contacts &amp; triggers</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Reel Comment, Story Mention &amp; DM flows</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Follow-Before-Link gate &amp; public replies</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>0% storefront commission</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal('trial')" class="mt-6 w-full py-3 rounded-xl bg-slate-900 hover:bg-bikOrange text-white font-bold text-xs uppercase tracking-wider transition shadow-sm cursor-pointer">
+                        Start Free Trial
+                    </button>
+                </div>
+
+                <!-- Tier 3: Growth (Most Popular) -->
+                <div class="rounded-3xl border-2 border-bikOrange bg-gradient-to-b from-orange-50/60 via-white to-white p-6 flex flex-col justify-between shadow-xl relative">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-black uppercase tracking-wider text-bikOrange">Full Omnichannel</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-bikOrange text-white text-[10px] font-black uppercase tracking-wider">Most Popular</span>
+                        </div>
+                        <h3 class="text-xl font-black text-bikDark font-display">Growth</h3>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span class="text-3xl font-black text-bikOrange font-display" data-price-monthly="₹3,499" data-price-annual="₹2,799">₹3,499</span>
+                            <span class="text-xs font-semibold text-slate-600">/mo <span data-usd-monthly="(~$42/mo)" data-usd-annual="(~$34/mo)">(~$42/mo)</span></span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">Complete Instagram + WhatsApp + Voice AI + Hyperlocal Fleet automation.</p>
+                        <ul class="mt-5 space-y-2.5 text-xs text-slate-700 border-t border-orange-100 pt-4">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Everything in Starter + WhatsApp Cloud API</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>AI Voice COD verification &amp; cart recovery</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Borzo &amp; Porter auto-dispatch (0% cut)</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Hinglish + English AI intent routing</span></li>
+                        </ul>
+                    </div>
+                    <button type="button" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal('trial')" class="mt-6 w-full py-3 rounded-xl bg-bikOrange hover:bg-bikOrangeDark text-white font-bold text-xs uppercase tracking-wider transition shadow-md shadow-orange-500/25 cursor-pointer">
+                        Start 14-Day Free Trial
+                    </button>
+                </div>
+
+                <!-- Tier 4: Enterprise -->
+                <div class="rounded-3xl border border-slate-200 bg-white p-6 flex flex-col justify-between shadow-sm hover:shadow-lg hover:border-purple-300 transition">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="text-xs font-black uppercase tracking-wider text-purple-700">Multi-Brand &amp; SLA</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-purple-700 text-[10px] font-bold">Custom</span>
+                        </div>
+                        <h3 class="text-xl font-black text-bikDark font-display">Enterprise</h3>
+                        <div class="mt-3 flex items-baseline gap-2">
+                            <span class="text-3xl font-black text-bikDark font-display" data-price-monthly="₹9,999+" data-price-annual="₹7,999+">₹9,999+</span>
+                            <span class="text-xs font-semibold text-slate-500">/mo <span data-usd-monthly="(~$119+/mo)" data-usd-annual="(~$95+/mo)">(~$119+/mo)</span></span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-2 leading-relaxed">For multi-store brands, custom ERP/n8n pipelines, and dedicated architects.</p>
+                        <ul class="mt-5 space-y-2.5 text-xs text-slate-700 border-t border-slate-100 pt-4">
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Multi-store &amp; multi-Instagram accounts</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Custom n8n workflows &amp; webhook SLAs</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>Dedicated Mumbai solutions architect</span></li>
+                            <li class="flex items-start gap-2"><i class="fa-solid fa-check text-emerald-600 mt-0.5"></i><span>24/7 priority WhatsApp &amp; phone support</span></li>
+                        </ul>
+                    </div>
+                    <a href="demo.html" class="mt-6 w-full py-3 rounded-xl border-2 border-purple-200 hover:border-purple-600 bg-purple-50/50 hover:bg-purple-600 text-purple-800 hover:text-white font-bold text-xs uppercase tracking-wider transition text-center block">
+                        Book Strategy Call
+                    </a>
+                </div>
+            </div>
+
+            <!-- Meta Official API Trust Strip -->
+            <div class="mt-8 p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs font-semibold text-slate-700">
+                <span class="inline-flex items-center gap-2"><i class="fa-brands fa-meta text-blue-600" aria-hidden="true"></i> Official Meta Graph API</span>
+                <span class="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
+                <span class="inline-flex items-center gap-2"><i class="fa-brands fa-instagram text-pink-600" aria-hidden="true"></i> Instagram Business Login</span>
+                <span class="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
+                <span class="inline-flex items-center gap-2"><i class="fa-brands fa-whatsapp text-emerald-600" aria-hidden="true"></i> WhatsApp Cloud API</span>
+                <span class="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
+                <span class="inline-flex items-center gap-2"><i class="fa-solid fa-lock text-emerald-600" aria-hidden="true"></i> No Instagram Password Required</span>
+                <span class="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
+                <span class="inline-flex items-center gap-2"><i class="fa-solid fa-rotate-left text-bikOrange" aria-hidden="true"></i> Revoke Anytime</span>
+                <span class="hidden sm:inline text-slate-300" aria-hidden="true">•</span>
+                <span class="inline-flex items-center gap-2"><i class="fa-solid fa-percent text-emerald-600" aria-hidden="true"></i> 0% Commission Cut</span>
             </div>
         </div>
     </section>
@@ -1671,11 +1820,21 @@
                         </div>
                     </div>
 
-                    <div class="pt-6">
+                    <div class="pt-6 space-y-2.5">
+                        <a href="https://wa.me/919920386421?text=Hi%20Yash%20%26%20Flying%20Cheetah%20team,%20I'd%20like%20to%20schedule%20an%20in-person%20Mumbai%20growth%20%26%20automation%20audit." target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-md shadow-emerald-600/20 group/btn">
+                            <i class="fa-brands fa-whatsapp text-base group-hover/btn:scale-110 transition"></i>
+                            <span>Chat on WhatsApp</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-1 opacity-80"></i>
+                        </a>
                         <a href="https://www.linkedin.com/in/yash-gaikwad-1669b0397" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#0A66C2] hover:bg-[#004182] text-white font-bold text-xs transition shadow-md shadow-blue-600/20 group/btn">
                             <i class="fa-brands fa-linkedin text-base group-hover/btn:scale-110 transition"></i>
                             <span>Connect on LinkedIn</span>
                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-1 opacity-80"></i>
+                        </a>
+                        <a href="demo.html" class="w-full inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xs transition shadow-sm border border-slate-300 group/btn">
+                            <i class="fa-solid fa-calendar-check text-base text-emerald-600 group-hover/btn:scale-110 transition"></i>
+                            <span>Book In-Person Mumbai Audit</span>
+                            <i class="fa-solid fa-arrow-right text-[10px] ml-1 opacity-80"></i>
                         </a>
                     </div>
                 </div>
@@ -1703,9 +1862,10 @@
                 <a href="ai-voice-agents.html" class="hover:text-purple-600 transition">Voice Agents</a>
                 <a href="delivery.html" class="hover:text-bikOrange transition">Fleet Protocol</a>
                 <a href="about.html" class="hover:text-bikOrange transition">About Us</a>
-                <a href="privacy-policy.html" class="hover:text-bikOrange transition">Privacy</a>
-                <a href="terms-of-service.html" class="hover:text-bikOrange transition">Terms</a>
-                <a href="refund-policy.html" class="hover:text-bikOrange transition">Refunds</a>
+                <a href="privacy-policy.html" class="hover:text-bikOrange transition">Privacy Policy</a>
+                <a href="data-deletion.html" class="hover:text-bikOrange transition">Data Deletion</a>
+                <a href="terms-of-service.html" class="hover:text-bikOrange transition">Terms of Service</a>
+                <a href="refund-policy.html" class="hover:text-bikOrange transition">Refund Policy</a>
             </div>
         </div>
     </footer>
@@ -1773,6 +1933,30 @@
     </script>
 
     <script>
+    function setPricingBilling(mode) {
+        const isAnnual = mode === 'annual';
+        const btnM = document.getElementById('pricingBillingMonthly');
+        const btnA = document.getElementById('pricingBillingAnnual');
+        if (btnM) {
+            btnM.setAttribute('aria-pressed', isAnnual ? 'false' : 'true');
+            btnM.className = isAnnual
+                ? 'px-4 py-2 rounded-xl text-slate-600 hover:text-bikDark text-xs font-bold transition cursor-pointer'
+                : 'px-4 py-2 rounded-xl bg-white text-bikDark shadow-sm text-xs font-black transition cursor-pointer';
+        }
+        if (btnA) {
+            btnA.setAttribute('aria-pressed', isAnnual ? 'true' : 'false');
+            btnA.className = isAnnual
+                ? 'px-4 py-2 rounded-xl bg-white text-bikDark shadow-sm text-xs font-black transition flex items-center gap-1.5 cursor-pointer'
+                : 'px-4 py-2 rounded-xl text-slate-600 hover:text-bikDark text-xs font-bold transition flex items-center gap-1.5 cursor-pointer';
+        }
+        document.querySelectorAll('[data-price-monthly]').forEach(function (el) {
+            el.textContent = isAnnual ? el.getAttribute('data-price-annual') : el.getAttribute('data-price-monthly');
+        });
+        document.querySelectorAll('[data-usd-monthly]').forEach(function (el) {
+            el.textContent = isAnnual ? el.getAttribute('data-usd-annual') : el.getAttribute('data-usd-monthly');
+        });
+    }
+
     function toggleHeroVideo() {
         const v = document.getElementById('heroShowcaseVideo');
         const overlay = document.getElementById('videoPlayOverlay');
