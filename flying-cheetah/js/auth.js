@@ -668,10 +668,10 @@
                     <!-- Trial Header -->
                     <div class="text-center">
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200/80 text-bikOrange text-[10px] font-black uppercase tracking-wider mb-1">
-                            <i class="fa-solid fa-bolt text-brandGold"></i> 14-Day Free Trial • Instant Activation
+                            <i class="fa-solid fa-bolt text-brandGold"></i> 7-Day Free Trial • Instant Activation
                         </div>
                         <h3 class="text-xl sm:text-2xl font-black text-bikDark font-display tracking-tight">
-                            Start Your 14-Day Free Trial
+                            Start Your 7-Day Free Trial
                         </h3>
                         <p class="text-[11px] text-slate-500 mt-0.5 max-w-md mx-auto leading-snug">
                             Full access to Instagram DM Automation, WhatsApp Commerce &amp; AI Voice Agents. No card required.
@@ -794,7 +794,7 @@
 
                         <button type="submit" id="fcTrialSubmitBtn" class="w-full py-2.5 rounded-xl bg-bikOrange hover:bg-bikOrangeDark text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 mt-1.5 cursor-pointer">
                             <i class="fa-solid fa-rocket text-xs"></i>
-                            <span>Start 14-Day Free Trial ➔</span>
+                            <span>Start 7-Day Free Trial ➔</span>
                         </button>
                     </form>
 
@@ -948,7 +948,7 @@
                         <div class="text-center pt-2">
                             <p class="text-[11px] text-slate-500">
                                 Don't have an account yet? 
-                                <button type="button" id="fcSwitchToTrialLink" class="text-bikOrange font-bold hover:underline cursor-pointer">Start 14-Day Free Trial ➔</button>
+                                <button type="button" id="fcSwitchToTrialLink" class="text-bikOrange font-bold hover:underline cursor-pointer">Start 7-Day Free Trial ➔</button>
                             </p>
                         </div>
                     </div>
@@ -2724,7 +2724,7 @@
             });
         }
 
-        // 14-Day Free Trial Form Submit
+        // 7-Day Free Trial Form Submit
         if (trialForm) {
             trialForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -2922,7 +2922,7 @@
                             name,
                             email,
                             phone,
-                            service: '14-Day Free Trial Sign-up',
+                            service: '7-Day Free Trial Sign-up',
                             message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
                             source_page: window.location.pathname.split('/').pop() || 'index.html',
                             status: 'new'
@@ -2939,7 +2939,7 @@
                             name,
                             email,
                             phone,
-                            service: '14-Day Free Trial Registration',
+                            service: '7-Day Free Trial Registration',
                             message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
                             source_page: window.location.pathname
                         });
@@ -3719,9 +3719,15 @@
             return false;
         }
 
-        // Allow official agency admins to bypass
+        // Allow official agency admins and Google/OAuth users on Instagram Automation Hub to proceed smoothly without blocking modal
         const adminEmails = (window.FC_BACKEND?.getConfig()?.ADMIN_EMAILS || []).map(e => (e || '').toLowerCase());
         if (currentUser.email && adminEmails.includes(currentUser.email.toLowerCase())) {
+            closeMandatoryPhoneModal();
+            return false;
+        }
+        const path = (window.location?.pathname || '').toLowerCase();
+        const provider = (currentUser?.app_metadata?.provider || '').toLowerCase();
+        if (provider === 'google' || path.includes('instagram-automation') || path.includes('instagram-studio') || sessionStorage.getItem('fc_phone_prompt_skipped') === '1') {
             closeMandatoryPhoneModal();
             return false;
         }
@@ -3747,31 +3753,40 @@
     }
 
     // Exchange a verified Supabase OAuth/Password access_token for a signed backend JWT (fc_backend_token)
-    async function exchangeSupabaseForBackendToken(sbAccessToken) {
+    // Retries automatically so Render cold-wake or brief network latency never breaks Google Sign-In.
+    async function exchangeSupabaseForBackendToken(sbAccessToken, maxAttempts = 3) {
         if (!sbAccessToken || typeof fetch !== 'function') return null;
-        try {
-            const apiBase = getApiBase();
-            const resp = await fetch(`${apiBase}/api/v1/auth/supabase-session`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${sbAccessToken}`
-                },
-                body: JSON.stringify({ access_token: sbAccessToken })
-            });
-            if (resp.ok) {
-                const data = await resp.json().catch(() => ({}));
-                if (data.access_token) {
-                    localStorage.setItem('fc_backend_token', data.access_token);
+        const apiBase = getApiBase();
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const resp = await fetch(`${apiBase}/api/v1/auth/supabase-session`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${sbAccessToken}`
+                    },
+                    body: JSON.stringify({ access_token: sbAccessToken })
+                });
+                if (resp.ok) {
+                    const data = await resp.json().catch(() => ({}));
+                    if (data.access_token) {
+                        localStorage.setItem('fc_backend_token', data.access_token);
+                    }
+                    if (data.user) {
+                        currentProfile = { ...(currentProfile || {}), ...data.user };
+                        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                    }
+                    return data;
                 }
-                if (data.user) {
-                    currentProfile = { ...(currentProfile || {}), ...data.user };
-                    localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                if (resp.status >= 400 && resp.status < 500 && resp.status !== 429) {
+                    break;
                 }
-                return data;
+            } catch (err) {
+                console.warn(`[Auth Backend Session Exchange Attempt ${attempt}/${maxAttempts}]:`, err);
             }
-        } catch (err) {
-            console.warn('[Auth Backend Session Exchange Notice]:', err);
+            if (attempt < maxAttempts) {
+                await new Promise((r) => setTimeout(r, 700 * attempt));
+            }
         }
         return null;
     }
@@ -3788,6 +3803,9 @@
         try {
             const cleanPath = window.location.pathname === '/404.html' ? '/index.html' : window.location.pathname;
             const redirectUrl = window.location.origin + cleanPath;
+            try {
+                sessionStorage.setItem('fc_oauth_return_to', window.location.href);
+            } catch (_) {}
             console.log('[Auth] Initiating Google Sign-In with redirect to:', redirectUrl);
 
             const { data, error } = await client.auth.signInWithOAuth({
@@ -3795,14 +3813,15 @@
                 options: {
                     redirectTo: redirectUrl,
                     queryParams: {
-                        prompt: 'select_account'
+                        prompt: 'select_account',
+                        access_type: 'offline'
                     }
                 }
             });
 
             if (error) {
                 console.warn('[Google OAuth Notice]:', error.message);
-                showAuthToast('Google Sign-In could not be started. Please sign in with your email and password.', 'notice');
+                showAuthToast('Google Sign-In error: ' + (error.message || 'Please check popup/redirect permissions or use Email & Password.'), 'notice');
                 openAuthModal('signin');
             }
         } catch (err) {
@@ -3963,7 +3982,7 @@
                                     <div class="mt-2 p-2 rounded-xl bg-emerald-50 border border-emerald-100">
                                         <div class="text-[10px] font-black text-emerald-800 flex items-center gap-1">
                                             <i class="fa-solid fa-sparkles text-emerald-500"></i>
-                                            <span>14-Day Free Trial Active</span>
+                                            <span>7-Day Free Trial Active</span>
                                         </div>
                                         <div class="text-[9px] text-emerald-600 mt-0.5">14 days left • Full AI suite enabled</div>
                                     </div>
@@ -4130,7 +4149,7 @@
                         "WhatsApp / Phone": user.user_metadata?.phone || 'Not provided',
                         "Store URL": user.user_metadata?.store_url || 'Not provided',
                         "Authentication Method": method,
-                        "14-Day Free Trial": trialActive ? "Active ✓" : "Standard",
+                        "7-Day Free Trial": trialActive ? "Active ✓" : "Standard",
                         "Login Timestamp": timestamp + ' (IST)',
                         "Access Route": window.location.pathname
                     })
@@ -4204,10 +4223,10 @@
 
                 if (user) {
                     currentUser = user;
+                    await loadUserProfile(currentUser);
                     if (session?.access_token) {
                         await exchangeSupabaseForBackendToken(session.access_token);
                     }
-                    await loadUserProfile(currentUser);
                     localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                     if (currentProfile) {
                         localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
@@ -4218,10 +4237,23 @@
                     notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
 
                     window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
-                        detail: { user: currentUser, profile: currentProfile }
+                        detail: { user: currentUser, profile: currentProfile, token: localStorage.getItem('fc_backend_token') }
                     }));
 
                     checkMandatoryPhoneRequirement();
+
+                    // Return user to the exact page they started Google login from (e.g. /instagram-automation)
+                    try {
+                        const returnTo = sessionStorage.getItem('fc_oauth_return_to');
+                        sessionStorage.removeItem('fc_oauth_return_to');
+                        if (returnTo && returnTo.startsWith(window.location.origin)) {
+                            const targetPath = new URL(returnTo).pathname;
+                            if (targetPath && targetPath !== window.location.pathname) {
+                                window.location.replace(returnTo);
+                                return;
+                            }
+                        }
+                    } catch (_) {}
                 } else {
                     showAuthToast('Google session could not be finalized. Please click Continue with Google again.', 'notice');
                     openAuthModal('signin');
@@ -4237,34 +4269,67 @@
             return;
         }
 
-        // Implicit Flow: access_token in URL hash
+        // Implicit Flow: access_token in URL hash (properly awaited — zero race condition!)
         if (hasHashToken) {
             console.log('[Auth Hash] Processing access_token in URL hash...');
-            setTimeout(async () => {
-                const { data } = await client.auth.getSession();
-                if (data?.session?.user) {
-                    currentUser = data.session.user;
-                    if (data.session.access_token) {
-                        await exchangeSupabaseForBackendToken(data.session.access_token);
+            try {
+                let session = null;
+                for (let attempt = 0; attempt < 6; attempt++) {
+                    const { data } = await client.auth.getSession();
+                    if (data?.session?.user) {
+                        session = data.session;
+                        break;
                     }
-                    await loadUserProfile(currentUser);
-                    localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
-                    if (currentProfile) {
-                        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
-                    }
-                    syncNavbarUI();
-                    const displayName = currentProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.email;
-                    showAuthToast(`👋 Welcome back, ${displayName}!`);
-                    notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
-
-                    window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
-                        detail: { user: currentUser, profile: currentProfile }
-                    }));
-
-                    checkMandatoryPhoneRequirement();
+                    await new Promise((r) => setTimeout(r, 200));
                 }
+                const hashAccessToken = hashParams.get('access_token');
+                const effectiveToken = session?.access_token || hashAccessToken;
+                if (effectiveToken) {
+                    const exData = await exchangeSupabaseForBackendToken(effectiveToken);
+                    if (session?.user) {
+                        currentUser = session.user;
+                        await loadUserProfile(currentUser);
+                        if (exData?.user) {
+                            currentProfile = { ...(currentProfile || {}), ...exData.user };
+                        }
+                    } else if (exData?.user) {
+                        currentUser = {
+                            id: exData.user.id,
+                            email: exData.user.email,
+                            user_metadata: { full_name: exData.user.full_name, avatar_url: exData.user.avatar_url },
+                            app_metadata: { provider: 'google' }
+                        };
+                        currentProfile = exData.user;
+                    }
+                    if (currentUser) {
+                        localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
+                        if (currentProfile) {
+                            localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                        }
+                        syncNavbarUI();
+                        const displayName = currentProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.email;
+                        showAuthToast(`👋 Welcome back, ${displayName}!`);
+                        notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
+                        window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
+                            detail: { user: currentUser, profile: currentProfile, token: localStorage.getItem('fc_backend_token') }
+                        }));
+                        checkMandatoryPhoneRequirement();
+                        try {
+                            const returnTo = sessionStorage.getItem('fc_oauth_return_to');
+                            sessionStorage.removeItem('fc_oauth_return_to');
+                            if (returnTo && returnTo.startsWith(window.location.origin)) {
+                                const targetPath = new URL(returnTo).pathname;
+                                if (targetPath && targetPath !== window.location.pathname) {
+                                    window.location.replace(returnTo);
+                                    return;
+                                }
+                            }
+                        } catch (_) {}
+                    }
+                }
+            } finally {
                 window.history.replaceState({}, document.title, window.location.pathname);
-            }, 350);
+            }
         }
     }
 
@@ -4322,15 +4387,18 @@
             const { data } = await client.auth.getSession();
             if (data?.session?.user) {
                 currentUser = data.session.user;
-                if (data.session.access_token && !localStorage.getItem('fc_backend_token')) {
-                    await exchangeSupabaseForBackendToken(data.session.access_token);
-                }
-                await loadUserProfile(currentUser);
-                localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
-                if (currentProfile) {
-                    localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
-                }
-                syncNavbarUI();
+                    await loadUserProfile(currentUser);
+                    if (data.session.access_token && !localStorage.getItem('fc_backend_token')) {
+                        await exchangeSupabaseForBackendToken(data.session.access_token);
+                    }
+                    localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
+                    if (currentProfile) {
+                        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                    }
+                    syncNavbarUI();
+                    window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
+                        detail: { user: currentUser, profile: currentProfile, token: localStorage.getItem('fc_backend_token') }
+                    }));
             }
         } catch (e) {}
 
@@ -4374,10 +4442,10 @@
                 }
             } else {
                 currentUser = session.user;
+                await loadUserProfile(currentUser);
                 if (session.access_token && !localStorage.getItem('fc_backend_token')) {
                     await exchangeSupabaseForBackendToken(session.access_token);
                 }
-                await loadUserProfile(currentUser);
                 localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                 if (currentProfile) {
                     localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
@@ -4466,6 +4534,7 @@
         setupTrialClickInterceptors,
         notifyAgencyOfLogin,
         handleOAuthCallback,
+        exchangeSupabaseForBackendToken,
         showAuthToast,
         getApiBase
     };

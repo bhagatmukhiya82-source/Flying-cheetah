@@ -72,6 +72,9 @@ def _serialize_user_dict(profile: Profile, include_admin_flag: bool = False) -> 
         "store_url": profile.store_url,
         "trial_active": profile.trial_active,
         "trial_days_left": profile.trial_days_left,
+        "plan_tier": getattr(profile, "plan_tier", "trial_7d") or "trial_7d",
+        "plan_billing_cycle": getattr(profile, "plan_billing_cycle", "monthly") or "monthly",
+        "plan_expires_at": profile.plan_expires_at.isoformat() if getattr(profile, "plan_expires_at", None) else None,
         "avatar_url": profile.avatar_url,
     }
     if include_admin_flag:
@@ -136,7 +139,7 @@ async def verify_supabase_access_token(sb_token: str) -> dict:
         )
 
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get(
                 f"{supabase_url}/auth/v1/user",
                 headers={
@@ -191,7 +194,7 @@ async def verify_google_oauth_token(
         )
 
     try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=10.0) as client:
             if id_token:
                 resp = await client.get(
                     "https://oauth2.googleapis.com/tokeninfo",
@@ -411,7 +414,9 @@ async def register_trial(req: TrialRegistrationRequest, db: AsyncSession = Depen
         role=role,
         trial_active=True,
         trial_started_at=datetime.now(timezone.utc),
-        trial_days_left=14,
+        trial_days_left=settings.FREE_TRIAL_DAYS,
+        plan_tier="trial_7d",
+        plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
     )
     db.add(profile)
     await db.commit()
@@ -542,7 +547,9 @@ async def supabase_session(
             store_url=(meta.get("store_url") or "").strip() or None,
             role="admin" if is_admin else "client",
             trial_active=True,
-            trial_days_left=14,
+            trial_days_left=settings.FREE_TRIAL_DAYS,
+            plan_tier="trial_7d",
+            plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
         )
         db.add(profile)
         await db.commit()
@@ -640,7 +647,9 @@ async def google_callback(
             whatsapp_support=format_phone_display(phone_clean) if phone_clean else None,
             role="admin" if is_admin else "client",
             trial_active=True,
-            trial_days_left=14,
+            trial_days_left=settings.FREE_TRIAL_DAYS,
+            plan_tier="trial_7d",
+            plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
         )
         db.add(profile)
         await db.commit()

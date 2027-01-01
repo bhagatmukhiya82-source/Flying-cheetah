@@ -24,7 +24,10 @@ class Profile(Base):
     delivery_radius_km = Column(Integer, default=15, nullable=True)
     trial_active = Column(Boolean, default=True, nullable=False)
     trial_started_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
-    trial_days_left = Column(Integer, default=14, nullable=False)
+    trial_days_left = Column(Integer, default=7, nullable=False)
+    plan_tier = Column(String(30), default="trial_7d", nullable=False) # trial_7d, normal, pro
+    plan_billing_cycle = Column(String(20), default="monthly", nullable=False) # monthly, annual
+    plan_expires_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 

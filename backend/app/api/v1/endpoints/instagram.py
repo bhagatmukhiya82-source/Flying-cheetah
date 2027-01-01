@@ -134,7 +134,7 @@ def _create_signed_oauth_state(user_id: str, email: str = "", return_url: Option
             "purpose": "instagram_oauth_state",
             "email": email,
             "nonce": uuid.uuid4().hex[:12],
-            "return_url": return_url or f"{settings.FRONTEND_URL.rstrip('/')}/instagram-automation.html",
+            "return_url": return_url or f"{settings.FRONTEND_URL.rstrip('/')}/instagram-automation",
         },
     )
 
@@ -183,17 +183,18 @@ async def instagram_oauth_login(
     mode: Optional[str] = Query(default=None),
     return_url: Optional[str] = Query(default=None),
     handle: Optional[str] = Query(default=None),
+    force_sandbox: bool = Query(default=False),
 ):
     """
     Initiates 1-Click Instagram Business Login OAuth.
-    - When INSTAGRAM_APP_ID & INSTAGRAM_APP_SECRET are configured -> live Meta OAuth URL.
-    - When absent -> deterministic local fallback redirecting to /callback with signed state.
+    - When INSTAGRAM_APP_ID & INSTAGRAM_APP_SECRET are configured (and force_sandbox=False) -> live Meta OAuth URL.
+    - When absent or force_sandbox=True -> deterministic sandbox flow redirecting to /callback with signed state.
     """
     user_payload = _resolve_user_from_request(request, token=token)
     user_id = str(user_payload["sub"])
     email = str(user_payload.get("email") or "")
     state = _create_signed_oauth_state(user_id=user_id, email=email, return_url=return_url)
-    live_mode = _is_live_meta_oauth_configured()
+    live_mode = _is_live_meta_oauth_configured() and not force_sandbox
 
     if live_mode:
         params = urlencode(
@@ -227,6 +228,7 @@ async def instagram_oauth_login(
             "mode": oauth_mode,
             "state": state,
             "scopes": IG_SCOPES.split(","),
+            "meta_app_configured": _is_live_meta_oauth_configured(),
         }
 
     return RedirectResponse(url=auth_url, status_code=status.HTTP_302_FOUND)
@@ -239,6 +241,7 @@ async def instagram_oauth_callback(
     state: Optional[str] = Query(default=None),
     error: Optional[str] = Query(default=None),
     error_reason: Optional[str] = Query(default=None),
+    error_description: Optional[str] = Query(default=None),
     handle: Optional[str] = Query(default=None),
     format: Optional[str] = Query(default=None),
     db: AsyncSession = Depends(get_db),
@@ -248,7 +251,7 @@ async def instagram_oauth_callback(
     token (or deterministic local fallback token), subscribes account to webhooks, and
     upserts the tenant's instagram_accounts row.
     """
-    default_return = f"{settings.FRONTEND_URL.rstrip('/')}/instagram-automation.html"
+    default_return = f"{settings.FRONTEND_URL.rstrip('/')}/instagram-automation"
 
     if error:
         target = default_return
@@ -262,15 +265,21 @@ async def instagram_oauth_callback(
             return JSONResponse(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 content={
-                    "detail": f"Instagram authorization cancelled: {error}",
+                    "detail": error_description or f"Instagram authorization cancelled: {error}",
                     "error": error,
                     "error_reason": error_reason,
+                    "error_description": error_description,
                     "code": "OAUTH_DENIED",
                     "status": 400,
                 },
             )
+        err_qs = urlencode({
+            "ig_error": error,
+            "ig_reason": error_reason or "",
+            "ig_desc": error_description or "",
+        })
         sep = "&" if "?" in target else "?"
-        return RedirectResponse(url=f"{target}{sep}ig_error={error}", status_code=status.HTTP_302_FOUND)
+        return RedirectResponse(url=f"{target}{sep}{err_qs}", status_code=status.HTTP_302_FOUND)
 
     if not state:
         raise HTTPException(
@@ -527,6 +536,194 @@ async def disconnect_instagram_account(
         acct.updated_at = now
     await db.flush()
     return {"status": "disconnected", "disconnected_count": len(accounts)}
+
+
+VIRAL_TEMPLATES: List[Dict[str, Any]] = [
+    {
+        "id": "tpl_reel_price_upi",
+        "name": "Viral Reel Comment → Price & UPI Checkout",
+        "category": "E-Commerce",
+        "badge": "HIGHEST ROI",
+        "trigger_type": "reel_comment",
+        "keywords": ["price", "link", "pp", "cost", "buy"],
+        "public_reply_enabled": True,
+        "public_reply_text": "Sent you the exact price & link in DM! ⚡ Check Message Requests 🙌",
+        "follow_gate_enabled": False,
+        "dm_bubble_1": "Hey! 👋 Thanks for commenting on our Reel — here is the direct link & 15% Reel-exclusive offer:",
+        "dm_bubble_2": "All sizes are in ready stock with instant 1-tap UPI checkout & express dispatch. Tap below to grab yours:",
+        "cta_label": "Buy via UPI",
+        "checkout_url": "https://flying-cheetah.vercel.app/store",
+    },
+    {
+        "id": "tpl_follow_gate",
+        "name": "Follow-Before-Link Viral Growth Gate",
+        "category": "Follower Growth",
+        "badge": "3× FOLLOWERS",
+        "trigger_type": "follow_gate",
+        "keywords": ["guide", "free", "send", "blueprint", "link"],
+        "public_reply_enabled": True,
+        "public_reply_text": "Dropped the unlock link in your DMs! 🔓 Check requests ✨",
+        "follow_gate_enabled": True,
+        "dm_bubble_1": "Hey there! 🔒 Looks like you aren't following us yet — hit Follow so we can unlock your free resource automatically!",
+        "dm_bubble_2": "Once followed, tap 'I Followed' or tap below to access your exclusive link immediately:",
+        "cta_label": "Unlock Link",
+        "checkout_url": "https://flying-cheetah.vercel.app/instagram-automation",
+    },
+    {
+        "id": "tpl_story_mention",
+        "name": "Story @Mention Auto-Thank & VIP Coupon",
+        "category": "Creator & UGC",
+        "badge": "AUTO UGC",
+        "trigger_type": "story_mention",
+        "keywords": ["mention", "story", "love", "tag"],
+        "public_reply_enabled": False,
+        "public_reply_text": "",
+        "follow_gate_enabled": False,
+        "dm_bubble_1": "OMG thank you so much for the Story shoutout!! ❤️🔥 You literally made our day!",
+        "dm_bubble_2": "Here is your private VIP code CHEETAH15 for 15% off your next order — tap below to redeem:",
+        "cta_label": "Claim 15% Off",
+        "checkout_url": "https://flying-cheetah.vercel.app/store",
+    },
+    {
+        "id": "tpl_hinglish_closer",
+        "name": "AI Hinglish Bargain & Discount Closer",
+        "category": "Sales Agent",
+        "badge": "PRO AI",
+        "trigger_type": "direct_dm",
+        "keywords": ["discount", "offer", "code", "coupon", "expensive", "kam"],
+        "public_reply_enabled": False,
+        "public_reply_text": "",
+        "follow_gate_enabled": False,
+        "dm_bubble_1": "Hey! Aapke liye special creator offer unlock kar diya hai ✨",
+        "dm_bubble_2": "Use code VIP10 at checkout for instant ₹250 off + free express shipping. Link niche hai:",
+        "cta_label": "Unlock Offer",
+        "checkout_url": "https://flying-cheetah.vercel.app/store",
+    },
+    {
+        "id": "tpl_lead_magnet",
+        "name": "Free PDF / Reel Resource Auto-Delivery",
+        "category": "Coaches & Creators",
+        "badge": "CREATOR FAV",
+        "trigger_type": "reel_comment",
+        "keywords": ["pdf", "notes", "template", "roadmap", "prompt"],
+        "public_reply_enabled": True,
+        "public_reply_text": "Just DMed you the free download link! 📩 Check your inbox!",
+        "follow_gate_enabled": True,
+        "dm_bubble_1": "Hey! Here's the exact template & step-by-step PDF you requested from my Reel 📄✨",
+        "dm_bubble_2": "Save it before it expires and reply 'DONE' if you want Part 2 sent next week!",
+        "cta_label": "Download PDF",
+        "checkout_url": "https://flying-cheetah.vercel.app/demo",
+    },
+    {
+        "id": "tpl_dm_booking",
+        "name": "DM Keyword → 1-Tap Consultation & WhatsApp",
+        "category": "Agencies & Clinics",
+        "badge": "LEADS 24/7",
+        "trigger_type": "direct_dm",
+        "keywords": ["book", "call", "demo", "appointment", "details"],
+        "public_reply_enabled": False,
+        "public_reply_text": "",
+        "follow_gate_enabled": False,
+        "dm_bubble_1": "Hey! 👋 Thanks for reaching out — our team replies 24/7 and would love to help you scale.",
+        "dm_bubble_2": "Pick a 15-minute slot directly below or connect with our Mumbai desk on WhatsApp:",
+        "cta_label": "Book Demo",
+        "checkout_url": "https://flying-cheetah.vercel.app/demo",
+    },
+]
+
+
+@instagram_router.post("/connect-sandbox")
+async def connect_sandbox_instagram(
+    payload: Optional[Dict[str, Any]] = None,
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    """Instantly connects a sandbox/preview Instagram Business handle so tenants can build & test rules immediately."""
+    user_id = str(user_payload["sub"])
+    email = str(user_payload.get("email") or "")
+    raw_handle = str((payload or {}).get("username") or (payload or {}).get("handle") or "").strip().lstrip("@")
+    clean_handle = re.sub(r"[^a-zA-Z0-9._]", "", raw_handle)[:30] or _sanitize_handle_from_email(email, user_id)
+    now = datetime.now(timezone.utc)
+    digest = hashlib.sha256(f"{user_id}:{clean_handle.lower()}".encode("utf-8")).hexdigest()[:12]
+    ig_user_id = f"ig_sandbox_{digest}"
+
+    existing_res = await db.execute(
+        select(InstagramAccount).where(InstagramAccount.user_id == user_id)
+    )
+    target_acct = None
+    for acct in existing_res.scalars().all():
+        if acct.ig_user_id == ig_user_id:
+            target_acct = acct
+        else:
+            acct.is_active = False
+
+    if target_acct:
+        target_acct.username = clean_handle
+        target_acct.is_active = True
+        target_acct.is_mock = True
+        target_acct.token_expires_at = now + timedelta(days=60)
+        target_acct.updated_at = now
+    else:
+        target_acct = InstagramAccount(
+            user_id=user_id,
+            ig_user_id=ig_user_id,
+            username=clean_handle,
+            account_type="BUSINESS",
+            profile_picture_url="images/flying_cheetah_logo_one_tail.png",
+            access_token=f"ig_sandbox_token_{uuid.uuid4().hex}",
+            token_expires_at=now + timedelta(days=60),
+            is_mock=True,
+            is_active=True,
+        )
+        db.add(target_acct)
+
+    await db.flush()
+    return {
+        "connected": True,
+        "mode": "sandbox",
+        "account": _serialize_account(target_acct),
+        "message": f"Connected @{clean_handle} in Instant Sandbox Mode. Ready to create & test rules!",
+    }
+
+
+@instagram_router.get("/templates")
+async def list_instagram_templates():
+    """Returns 6 high-converting viral Instagram automation templates for 1-click deployment."""
+    return {"templates": VIRAL_TEMPLATES, "count": len(VIRAL_TEMPLATES)}
+
+
+@instagram_router.get("/analytics")
+async def get_instagram_analytics(
+    user_payload: dict = Depends(get_current_user_token),
+    db: AsyncSession = Depends(get_db),
+):
+    """Aggregates real tenant automation KPIs from rules and execution logs."""
+    user_id = str(user_payload["sub"])
+    rules_res = await db.execute(
+        select(IgAutomationRule).where(IgAutomationRule.user_id == user_id)
+    )
+    rules = rules_res.scalars().all()
+    logs_res = await db.execute(
+        select(IgAutomationLog).where(IgAutomationLog.user_id == user_id).order_by(desc(IgAutomationLog.created_at)).limit(200)
+    )
+    logs = logs_res.scalars().all()
+
+    active_rules = sum(1 for r in rules if r.is_active)
+    total_triggers = sum(int(r.trigger_count or 0) for r in rules)
+    total_logs = len(logs)
+    success_logs = sum(1 for l in logs if (l.status or "").lower() in {"processed", "sent", "ok", "replied", "live_sent"})
+    avg_latency = round(sum(int(l.latency_ms or 0) for l in logs) / total_logs) if total_logs else 0
+    unique_senders = len({(l.sender_username or l.sender_id or "").lower() for l in logs if (l.sender_username or l.sender_id)})
+
+    return {
+        "total_rules": len(rules),
+        "active_rules": active_rules,
+        "total_triggers": max(total_triggers, total_logs),
+        "total_executions": total_logs,
+        "success_rate": round((success_logs / total_logs) * 100, 1) if total_logs else 100.0,
+        "avg_latency_ms": avg_latency,
+        "unique_contacts": unique_senders,
+    }
 
 
 @instagram_router.get("/media", response_model=InstagramMediaResponse)

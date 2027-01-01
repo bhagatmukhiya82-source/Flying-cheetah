@@ -56,7 +56,10 @@ async def init_db():
                         ("whatsapp_support", "TEXT"),
                         ("pickup_address", "TEXT"),
                         ("merchant_upi_id", "TEXT"),
-                        ("delivery_radius_km", "INTEGER DEFAULT 15")
+                        ("delivery_radius_km", "INTEGER DEFAULT 15"),
+                        ("plan_tier", "VARCHAR(30) DEFAULT 'trial_7d'"),
+                        ("plan_billing_cycle", "VARCHAR(20) DEFAULT 'monthly'"),
+                        ("plan_expires_at", "DATETIME")
                     ]
                     for col_name, col_type in cols_to_add:
                         if col_name not in existing_cols:

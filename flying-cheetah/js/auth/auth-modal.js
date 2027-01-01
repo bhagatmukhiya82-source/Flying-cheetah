@@ -270,10 +270,10 @@
                     <!-- Trial Header -->
                     <div class="text-center">
                         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50 border border-orange-200/80 text-bikOrange text-[10px] font-black uppercase tracking-wider mb-1">
-                            <i class="fa-solid fa-bolt text-brandGold"></i> 14-Day Free Trial • Instant Activation
+                            <i class="fa-solid fa-bolt text-brandGold"></i> 7-Day Free Trial • Instant Activation
                         </div>
                         <h3 class="text-xl sm:text-2xl font-black text-bikDark font-display tracking-tight">
-                            Start Your 14-Day Free Trial
+                            Start Your 7-Day Free Trial
                         </h3>
                         <p class="text-[11px] text-slate-500 mt-0.5 max-w-md mx-auto leading-snug">
                             Full access to Instagram DM Automation, WhatsApp Commerce &amp; AI Voice Agents. No card required.
@@ -396,7 +396,7 @@
 
                         <button type="submit" id="fcTrialSubmitBtn" class="w-full py-2.5 rounded-xl bg-bikOrange hover:bg-bikOrangeDark text-white font-bold text-xs uppercase tracking-wider transition shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 mt-1.5 cursor-pointer">
                             <i class="fa-solid fa-rocket text-xs"></i>
-                            <span>Start 14-Day Free Trial ➔</span>
+                            <span>Start 7-Day Free Trial ➔</span>
                         </button>
                     </form>
 
@@ -550,7 +550,7 @@
                         <div class="text-center pt-2">
                             <p class="text-[11px] text-slate-500">
                                 Don't have an account yet? 
-                                <button type="button" id="fcSwitchToTrialLink" class="text-bikOrange font-bold hover:underline cursor-pointer">Start 14-Day Free Trial ➔</button>
+                                <button type="button" id="fcSwitchToTrialLink" class="text-bikOrange font-bold hover:underline cursor-pointer">Start 7-Day Free Trial ➔</button>
                             </p>
                         </div>
                     </div>
@@ -2326,7 +2326,7 @@
             });
         }
 
-        // 14-Day Free Trial Form Submit
+        // 7-Day Free Trial Form Submit
         if (trialForm) {
             trialForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
@@ -2524,7 +2524,7 @@
                             name,
                             email,
                             phone,
-                            service: '14-Day Free Trial Sign-up',
+                            service: '7-Day Free Trial Sign-up',
                             message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
                             source_page: window.location.pathname.split('/').pop() || 'index.html',
                             status: 'new'
@@ -2541,7 +2541,7 @@
                             name,
                             email,
                             phone,
-                            service: '14-Day Free Trial Registration',
+                            service: '7-Day Free Trial Registration',
                             message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
                             source_page: window.location.pathname
                         });

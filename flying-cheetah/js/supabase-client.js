@@ -132,7 +132,7 @@
                                 : `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(chosenName)}`,
                             role: isAdm ? 'admin' : 'client',
                             trial_active: !isAdm,
-                            trial_days_left: 14
+                            trial_days_left: 7
                         },
                         app_metadata: {
                             provider: 'Google OAuth 2.0'
@@ -177,8 +177,8 @@
                             store_url: options.data?.store_url || '',
                             role: isAdm ? 'admin' : 'client',
                             trial_active: true,
-                            trial_days_left: 14,
-                            trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+                            trial_days_left: 7,
+                            trial_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
                         }
                     };
                     const session = { user: mockUser, access_token: 'mock-jwt-' + Date.now(), expires_at: Date.now() + 3600000 };
@@ -453,6 +453,7 @@
             try {
                 clientInstance = window.supabase.createClient(url, key, {
                     auth: {
+                        flowType: 'pkce',
                         persistSession: true,
                         autoRefreshToken: true,
                         detectSessionInUrl: true

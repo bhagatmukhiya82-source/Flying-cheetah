@@ -113,9 +113,12 @@ class Settings(BaseSettings):
     OPENAI_API_KEY: str = "MOCK_OPENAI_API_KEY"
     ELEVENLABS_API_KEY: str = "MOCK_ELEVENLABS_API_KEY"
     
-    # Razorpay Payment Gateway
+    # Razorpay Payment Gateway & Direct Bank UPI Payouts
     RAZORPAY_KEY_ID: str = "rzp_test_flying_cheetah_2026"
     RAZORPAY_KEY_SECRET: str = "mock_rzp_secret_key_8899"
+    MERCHANT_UPI_ID: str = ""
+    MERCHANT_PAYEE_NAME: str = "Flying Cheetah Automation"
+    FREE_TRIAL_DAYS: int = 7
     
     # n8n Automation Webhook
     N8N_WEBHOOK_URL: str = ""

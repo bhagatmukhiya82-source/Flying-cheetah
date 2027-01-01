@@ -8,7 +8,9 @@
     { "source": "/automation", "destination": "/store-automation", "permanent": true },
     { "source": "/automation.html", "destination": "/store-automation", "permanent": true },
     { "source": "/automations", "destination": "/store-automation", "permanent": true },
-    { "source": "/automations.html", "destination": "/store-automation", "permanent": true }
+    { "source": "/automations.html", "destination": "/store-automation", "permanent": true },
+    { "source": "/instagram-studio", "destination": "/instagram-automation", "permanent": true },
+    { "source": "/instagram-studio.html", "destination": "/instagram-automation", "permanent": true }
   ],
   "headers": [
     {

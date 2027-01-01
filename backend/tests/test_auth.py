@@ -50,7 +50,7 @@ async def test_register_trial_and_login(client: AsyncClient):
     reg_data = reg_resp.json()
     assert "access_token" in reg_data
     assert reg_data["user"]["email"] == payload["email"]
-    assert reg_data["user"]["trial_days_left"] == 14
+    assert reg_data["user"]["trial_days_left"] == 7
 
     login_resp = await client.post(
         "/api/v1/auth/login",

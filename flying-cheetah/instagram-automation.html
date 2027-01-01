@@ -60,14 +60,22 @@
       }
 }
     </script>
+    <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+    <style>
+        @keyframes fcTabFade {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fc-tab-fade { animation: fcTabFade 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+    </style>
 </head>
 <body class="bg-white text-slate-900 font-sans antialiased selection:bg-pink-100 selection:text-pink-700">
 
     <!-- TOP PROMO BANNER -->
     <div class="bg-gradient-to-r from-orange-50 via-pink-50/70 to-purple-50 border-b border-pink-200/70 text-bikDark py-2 px-4 text-center text-xs font-medium">
-        <span><i class="fa-brands fa-instagram text-pink-700 mr-1.5" aria-hidden="true"></i>Turn Instagram Reel comments &amp; Story mentions into instant DM &amp; WhatsApp sales with zero human delay.</span>
-        <a href="instagram-studio.html" class="underline ml-2 text-pink-700 font-bold hover:text-pink-800 transition whitespace-nowrap">Open IG Studio ↗</a>
-        <a href="demo.html" class="underline ml-2 text-slate-700 font-bold hover:text-pink-800 transition whitespace-nowrap">Book Live Demo ↗</a>
+        <span><i class="fa-brands fa-instagram text-pink-700 mr-1.5" aria-hidden="true"></i>Unified Instagram Automation Studio — 7-Day Free Trial • Normal ₹499/mo &amp; Pro ₹1,499/mo • Zero Viral Overages.</span>
+        <a href="#ig-self-serve-dashboard" class="underline ml-2 text-pink-700 font-bold hover:text-pink-800 transition whitespace-nowrap">Launch Studio ↓</a>
+        <a href="#ig-pricing" class="underline ml-2 text-slate-700 font-bold hover:text-pink-800 transition whitespace-nowrap">See 2 Plans ↓</a>
     </div>
 
     <!-- MAIN NAVBAR WITH ACTIVE MEGA-MENU -->
@@ -157,8 +165,7 @@
                                 <div class="flex items-center gap-2 text-pink-700 font-bold uppercase tracking-wider text-[11px]"><i class="fa-solid fa-gear" aria-hidden="true"></i> AUTOMATIONS</div>
                                 <ul class="space-y-2.5 text-slate-700 font-medium">
                                     <li><a href="store-automation.html" class="hover:text-orange-700 transition block">Store automation</a></li>
-                                    <li><a href="instagram-automation.html" class="text-pink-700 font-bold hover:underline flex items-center gap-1"><span>Instagram automation</span> <i class="fa-solid fa-arrow-right text-[9px]" aria-hidden="true"></i></a></li>
-                                    <li><a href="instagram-studio.html" class="hover:text-pink-700 transition flex items-center justify-between"><span>Instagram Automation Studio</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-100 text-pink-700">STUDIO</span></a></li>
+                                    <li><a href="instagram-automation.html#ig-self-serve-dashboard" class="text-pink-700 font-bold hover:underline flex items-center justify-between"><span>Instagram Automation Studio</span><span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-pink-100 text-pink-700">ALL-IN-ONE</span></a></li>
                                     <li><a href="whatsapp-automation.html" class="hover:text-emerald-700 transition block">WhatsApp automation</a></li>
                                     <li><a href="ctwa-automation.html" class="hover:text-blue-700 transition block">Click to WhatsApp ads</a></li>
                                     <li><a href="ai-voice-agents.html" class="hover:text-purple-700 transition block">AI Voice Agents</a></li>
@@ -228,15 +235,16 @@
                         </p>
 
                         <div class="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
-                            <a href="instagram-studio.html" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-sm transition shadow-lg shadow-pink-500/25">
-                                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-                                <span>Open IG Automation Studio</span> <span class="text-base leading-none" aria-hidden="true">➔</span>
+                            <a href="#ig-self-serve-dashboard" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-bold text-sm transition shadow-lg shadow-pink-500/25">
+                                <i class="fa-brands fa-instagram text-base" aria-hidden="true"></i>
+                                <span>Connect IG &amp; Start 7-Day Trial</span> <span class="text-base leading-none" aria-hidden="true">↓</span>
                             </a>
-                            <a href="demo.html" onclick="if(window.FC_LEADS){window.FC_LEADS.openAuditModal('Instagram DM Automation');return false;}" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border border-pink-300 bg-pink-50 hover:bg-pink-100 text-pink-800 font-bold text-sm transition">
-                                <span>Book Free Live Demo</span>
+                            <a href="#ig-pricing" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border border-pink-300 bg-pink-50 hover:bg-pink-100 text-pink-800 font-bold text-sm transition">
+                                <i class="fa-solid fa-tags" aria-hidden="true"></i>
+                                <span>Normal &amp; Pro Plans</span>
                             </a>
-                            <a href="https://wa.me/919920386421?text=Hi%20Flying%20Cheetah,%20I%20want%20to%20learn%20more%20about%20Instagram%20Automation." target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border border-slate-300 hover:border-igPink text-slate-800 font-bold text-sm bg-white hover:bg-pink-50/50 transition">
-                                <i class="fa-brands fa-whatsapp text-emerald-700 text-base" aria-hidden="true"></i> <span>Chat on WhatsApp</span>
+                            <a href="#ig-live-n8n-sandbox" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border border-slate-300 hover:border-igPink text-slate-800 font-bold text-sm bg-white hover:bg-pink-50/50 transition">
+                                <i class="fa-solid fa-wand-magic-sparkles text-pink-700 text-base" aria-hidden="true"></i> <span>Try Live AI Simulator</span>
                             </a>
                         </div>
 
@@ -322,217 +330,328 @@
             </div>
         </section>
 
-        <!-- SELF-SERVE MULTI-TENANT INSTAGRAM AUTOMATION DASHBOARD -->
+        <!-- UNIFIED MULTI-TENANT INSTAGRAM AUTOMATION STUDIO & LAUNCHPAD -->
         <section id="ig-self-serve-dashboard" class="py-16 bg-gradient-to-b from-white via-pink-50/25 to-white border-b border-slate-100">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
                 <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
                     <div class="space-y-2 max-w-2xl">
                         <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-pink-50 border border-pink-200 text-pink-700 text-xs font-bold uppercase tracking-wider">
                             <i class="fa-solid fa-rocket" aria-hidden="true"></i>
-                            <span>Self-Serve Instagram Launchpad • 1-Click OAuth</span>
+                            <span>All-in-One Instagram Automation Studio • 7-Day Free Trial</span>
                         </span>
                         <h2 class="text-3xl sm:text-4xl font-black text-bikDark font-display tracking-tight">
-                            Connect Your Instagram &amp; Go Live in <span class="ig-gradient-text">Under 2 Minutes</span>
+                            Connect Instagram &amp; Launch Automations in <span class="ig-gradient-text">One Single Workspace</span>
                         </h2>
                         <p class="text-sm text-slate-700 leading-relaxed">
-                            Log in once with Instagram, pick a Reel (or All Reels), set your trigger keywords &amp; 2-bubble human DM with 1-tap UPI checkout, and toggle ON—each workspace runs in strict multi-tenant isolation.
+                            Everything combined into one smooth screen: connect your Instagram, deploy 1-click viral templates, customize Reel comments &amp; 2-bubble human DMs with UPI checkout links, test live on our 24/7 Cloud n8n engine, and track every execution.
                         </p>
                     </div>
-                    <div class="flex items-center gap-2.5 text-xs">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <a href="#ig-pricing" class="px-3.5 py-1.5 rounded-lg bg-pink-50 border border-pink-200 text-pink-800 hover:bg-pink-100 font-bold transition">Normal vs Pro Plans</a>
                         <a href="privacy-policy.html" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:text-pink-700 font-semibold transition">Meta Privacy Policy</a>
                         <a href="data-deletion.html" class="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 hover:text-pink-700 font-semibold transition">Data Deletion</a>
                     </div>
                 </div>
 
                 <div id="igDashToastBar" role="status" aria-live="polite" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold"></div>
+                <div id="igMetaErrorBox" role="alert" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-300 shadow-sm"></div>
 
-                <!-- Unauthenticated Onboarding Card -->
+                <!-- Unauthenticated Onboarding Card (1-Click Google + 7-Day Trial + Sign In) -->
                 <div id="igDashAuthGuard" class="rounded-3xl border border-pink-200/80 bg-white p-6 sm:p-8 shadow-xl">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                         <div class="lg:col-span-7 space-y-4">
                             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
-                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                <span>14-Day Free Trial • 0% Commission on DM UPI Sales</span>
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                <span>7-Day Free Trial • ₹0 Today • 0% Commission on UPI DM Sales</span>
                             </div>
-                            <h3 class="text-2xl font-black text-bikDark font-display">Sign In or Start Your Free Trial to Connect Instagram</h3>
+                            <h3 class="text-2xl font-black text-bikDark font-display">Sign In to Open Your Unified Instagram Studio</h3>
                             <p class="text-sm text-slate-600 leading-relaxed">
-                                Create your workspace in 20 seconds to unlock 1-click Instagram OAuth, visual Reel selection, multi-tenant trigger rules, and live webhook logs backed by Supabase Row-Level Security.
+                                Sign in instantly with Google or start your 7-day free trial in 20 seconds to connect Instagram, pick viral templates, build automations, and fire live 24/7 Cloud n8n DMs.
                             </p>
                             <div class="flex flex-wrap items-center gap-3 pt-1">
-                                <button type="button" id="btnIgDashStartTrial" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal ? window.FC_AUTH.openAuthModal('trial') : null" class="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-bold text-xs sm:text-sm shadow-lg transition cursor-pointer">
-                                    Start 14-Day Free Trial ➔
+                                <button type="button" id="btnIgDashGoogleLogin" onclick="window.FC_AUTH && window.FC_AUTH.signInWithGoogle ? window.FC_AUTH.signInWithGoogle('signin') : null" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-50 border-2 border-slate-200 hover:border-pink-400 text-slate-900 font-bold text-xs sm:text-sm shadow-sm flex items-center gap-2.5 transition cursor-pointer">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+                                    <span>Continue with Google</span>
                                 </button>
-                                <button type="button" id="btnIgDashSignIn" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal ? window.FC_AUTH.openAuthModal('signin') : null" class="px-6 py-3 rounded-xl bg-white hover:bg-pink-50 border border-slate-300 hover:border-pink-300 text-slate-800 font-bold text-xs sm:text-sm transition cursor-pointer">
-                                    Sign In to Existing Workspace
+                                <button type="button" id="btnIgDashStartTrial" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal ? window.FC_AUTH.openAuthModal('trial') : null" class="px-6 py-3 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-bold text-xs sm:text-sm shadow-lg transition cursor-pointer">
+                                    Start 7-Day Free Trial ➔
+                                </button>
+                                <button type="button" id="btnIgDashSignIn" onclick="window.FC_AUTH && window.FC_AUTH.openAuthModal ? window.FC_AUTH.openAuthModal('signin') : null" class="px-5 py-3 rounded-xl bg-slate-50 hover:bg-pink-50 border border-slate-200 hover:border-pink-300 text-slate-800 font-bold text-xs sm:text-sm transition cursor-pointer">
+                                    Email Sign In
                                 </button>
                             </div>
                         </div>
                         <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 text-xs">
                             <div class="p-3.5 rounded-2xl bg-pink-50/60 border border-pink-200/70 flex items-center gap-3">
                                 <span class="w-8 h-8 rounded-xl bg-pink-700 text-white font-black flex items-center justify-center shrink-0">1</span>
-                                <div><div class="font-bold text-bikDark">1-Click IG OAuth</div><div class="text-slate-600 text-[11px]">60-day token auto-refresh</div></div>
+                                <div><div class="font-bold text-bikDark">Connect IG (Live or Sandbox)</div><div class="text-slate-600 text-[11px]">Official Meta OAuth + instant test mode</div></div>
                             </div>
                             <div class="p-3.5 rounded-2xl bg-purple-50/60 border border-purple-200/70 flex items-center gap-3">
                                 <span class="w-8 h-8 rounded-xl bg-purple-700 text-white font-black flex items-center justify-center shrink-0">2</span>
-                                <div><div class="font-bold text-bikDark">Pick Reel &amp; Keywords</div><div class="text-slate-600 text-[11px]">Follow-gate + public reply</div></div>
+                                <div><div class="font-bold text-bikDark">Pick Template or Visual Reel</div><div class="text-slate-600 text-[11px]">6 viral templates + Follow-Before-Link</div></div>
                             </div>
                             <div class="p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/70 flex items-center gap-3">
                                 <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white font-black flex items-center justify-center shrink-0">3</span>
-                                <div><div class="font-bold text-bikDark">2-Bubble DM + UPI Card</div><div class="text-slate-600 text-[11px]">Live n8n webhook routing</div></div>
+                                <div><div class="font-bold text-bikDark">24/7 Cloud n8n + UPI Pay</div><div class="text-slate-600 text-[11px]">Auto-DM 24/7 even when laptop is OFF</div></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Authenticated Multi-Tenant Workspace -->
+                <!-- Authenticated Unified 4-Tab Workspace -->
                 <div id="igDashWorkspace" class="hidden space-y-6">
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 px-1">
-                        <div>Active Tenant Workspace: <strong id="igDashUserLabel" class="text-bikDark">Workspace</strong></div>
-                        <div class="font-mono text-[11px] text-emerald-700 font-bold">● Supabase RLS Isolated • FastAPI + n8n Engine</div>
+                    <!-- Workspace Top Status Strip -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-slate-200 shadow-sm text-xs">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="text-slate-600">Workspace: <strong id="igDashUserLabel" class="text-bikDark">Workspace</strong></span>
+                            <span id="igDashPlanBadge" class="px-2.5 py-1 rounded-full bg-pink-100 border border-pink-200 text-pink-800 text-[10px] font-black uppercase">7-DAY FREE TRIAL (7d left)</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono text-[11px] text-emerald-700 font-bold">● 24/7 Cloud n8n + Supabase RLS</span>
+                            <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.openCheckout('pro', false)" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-pink-700 to-purple-700 text-white font-bold text-[11px] shadow-sm cursor-pointer">Upgrade Plan ⚡</button>
+                        </div>
                     </div>
 
-                    <!-- Step 1: Connect IG Account Card -->
+                    <!-- Connected Instagram Account Card -->
                     <div id="igDashAccountCard" class="rounded-3xl border border-pink-200 bg-white p-6 shadow-md"></div>
 
-                    <!-- Step 2: Visual Reel & Post Picker -->
-                    <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <div>
-                                <h3 class="text-sm font-extrabold text-bikDark">Step 2: Select Target Reel or Post</h3>
-                                <p class="text-xs text-slate-600">Choose a specific viral Reel or trigger across every post with the All-Reels wildcard.</p>
-                            </div>
-                            <span class="text-[11px] font-mono text-pink-700 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-200">Selected: <strong id="igPrevSelectedMedia">All Reels &amp; Posts</strong></span>
-                        </div>
-                        <div id="igDashMediaGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+                    <!-- Unified 4-Tab Studio Bar -->
+                    <div role="tablist" aria-label="Instagram Automation Studio Tabs" class="flex items-center gap-2 overflow-x-auto pb-1">
+                        <button type="button" role="tab" id="igStudioTab_overview" aria-selected="true" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 text-white font-bold text-xs shadow-md transition flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-grid-2"></i><span>1. Overview &amp; Templates</span>
+                        </button>
+                        <button type="button" role="tab" id="igStudioTab_builder" aria-selected="false" class="px-4 py-2.5 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i><span>2. Automation Builder</span>
+                        </button>
+                        <button type="button" role="tab" id="igStudioTab_rules" aria-selected="false" class="px-4 py-2.5 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-bolt"></i><span>3. Active Automations</span>
+                            <span id="igStudioTabRulesBadge" class="px-1.5 py-0.5 rounded-md bg-pink-100 text-pink-800 font-mono text-[10px]">0</span>
+                        </button>
+                        <button type="button" role="tab" id="igStudioTab_logs" aria-selected="false" class="px-4 py-2.5 rounded-xl bg-white hover:bg-pink-50 border border-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-2 cursor-pointer whitespace-nowrap">
+                            <i class="fa-solid fa-terminal"></i><span>4. Live Logs &amp; Cloud Engine</span>
+                            <span id="igStudioTabLogsBadge" class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-mono text-[10px]">0</span>
+                        </button>
                     </div>
 
-                    <!-- Step 3: Rule Builder + Live Synchronized Phone Preview -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        <form id="igDashRuleForm" class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4 text-xs">
-                            <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
-                                <h3 class="text-sm font-extrabold text-bikDark">Step 3: Configure Trigger, 2-Bubble Human DM &amp; UPI Link</h3>
-                                <span class="text-[10px] font-mono text-slate-500">Meta Graph API v21.0</span>
+                    <!-- TAB 1: OVERVIEW KPIS & 6 VIRAL 1-CLICK TEMPLATES -->
+                    <div id="igStudioPanel_overview" class="space-y-6 fc-tab-fade">
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Active Automations</div>
+                                <div id="igKpiActiveRules" class="text-2xl font-black text-pink-700 font-mono mt-1">0</div>
+                                <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">● 24/7 Cloud Running</div>
                             </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label for="igRuleName" class="block font-bold text-slate-700 mb-1">Rule Name *</label>
-                                    <input id="igRuleName" type="text" required value="Viral Reel Price Auto-DM" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
-                                </div>
-                                <div>
-                                    <label for="igRuleTriggerType" class="block font-bold text-slate-700 mb-1">Trigger Channel</label>
-                                    <select id="igRuleTriggerType" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
-                                        <option value="reel_comment">Reel Comment</option>
-                                        <option value="post_comment">Post Comment</option>
-                                        <option value="story_mention">Story @Mention</option>
-                                        <option value="direct_dm">Direct DM Keyword</option>
-                                        <option value="follow_gate">Follow-Before-Link Gate</option>
-                                    </select>
-                                </div>
+                            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Total DM Triggers</div>
+                                <div id="igKpiTotalTriggers" class="text-2xl font-black text-bikDark font-mono mt-1">0</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Reel, Story &amp; Direct DM</div>
                             </div>
+                            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Unique Contacts</div>
+                                <div id="igKpiContacts" class="text-2xl font-black text-purple-700 font-mono mt-1">0</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">₹0 per-contact fees</div>
+                            </div>
+                            <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+                                <div class="text-[11px] font-bold text-slate-500 uppercase">Avg Reply Speed</div>
+                                <div id="igKpiLatency" class="text-2xl font-black text-emerald-700 font-mono mt-1">&lt; 1.4s</div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Human 2-bubble cadence</div>
+                            </div>
+                        </div>
 
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <label for="igRuleKeywords" class="block font-bold text-slate-700 mb-1">Trigger Keywords (comma-separated)</label>
-                                    <input id="igRuleKeywords" type="text" value="PRICE, LINK, COST, INFO" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-pink-700 focus:ring-2 focus:ring-pink-500 outline-none">
+                                    <h3 class="text-base font-extrabold text-bikDark">Start Fast — 6 High-Converting 1-Click Templates</h3>
+                                    <p class="text-xs text-slate-600">Pick any proven template below to auto-fill the Automation Builder and launch in 15 seconds.</p>
                                 </div>
-                                <div class="flex flex-col justify-end gap-2 pb-1">
-                                    <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
-                                        <input id="igRuleMatchAny" type="checkbox" class="rounded accent-pink-700">
-                                        <span>Match ANY comment / message</span>
+                                <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.switchTab('builder')" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-pink-700 text-white text-xs font-bold transition cursor-pointer">
+                                    + Build From Scratch
+                                </button>
+                            </div>
+                            <div id="igDashTemplatesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: VISUAL AUTOMATION BUILDER + LIVE IPHONE PREVIEW -->
+                    <div id="igStudioPanel_builder" class="hidden space-y-6">
+                        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-extrabold text-bikDark">Step 1: Select Target Reel or Post</h3>
+                                    <p class="text-xs text-slate-600">Pick a specific viral Reel or choose All Reels &amp; Posts to automate every upload automatically.</p>
+                                </div>
+                                <span class="text-[11px] font-mono text-pink-700 bg-pink-50 px-2.5 py-1 rounded-lg border border-pink-200">Selected: <strong id="igPrevSelectedMedia">All Reels &amp; Posts</strong></span>
+                            </div>
+                            <div id="igDashMediaGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            <form id="igDashRuleForm" class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4 text-xs">
+                                <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+                                    <h3 class="text-sm font-extrabold text-bikDark">Step 2: Trigger Keywords, 2-Bubble DM &amp; UPI Link</h3>
+                                    <span class="text-[10px] font-mono text-emerald-700 font-bold">Meta Graph API v21.0</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="igRuleName" class="block font-bold text-slate-700 mb-1">Automation Name *</label>
+                                        <input id="igRuleName" type="text" required value="Viral Reel Price Auto-DM" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label for="igRuleTriggerType" class="block font-bold text-slate-700 mb-1">Trigger Channel</label>
+                                        <select id="igRuleTriggerType" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                            <option value="reel_comment">Reel Comment</option>
+                                            <option value="post_comment">Post Comment</option>
+                                            <option value="story_mention">Story @Mention</option>
+                                            <option value="direct_dm">Direct DM Keyword</option>
+                                            <option value="follow_gate">Follow-Before-Link Gate</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="space-y-1.5">
+                                        <label for="igRuleKeywords" class="block font-bold text-slate-700">Trigger Keywords (comma-separated)</label>
+                                        <input id="igRuleKeywords" type="text" value="PRICE, LINK, COST, INFO" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-pink-700 focus:ring-2 focus:ring-pink-500 outline-none">
+                                        <div class="flex flex-wrap items-center gap-1">
+                                            <span class="text-[10px] text-slate-500 mr-1">Quick add:</span>
+                                            <button type="button" data-kw-chip="PRICE" class="px-2 py-0.5 rounded bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-mono text-[10px] font-bold cursor-pointer">+PRICE</button>
+                                            <button type="button" data-kw-chip="LINK" class="px-2 py-0.5 rounded bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-mono text-[10px] font-bold cursor-pointer">+LINK</button>
+                                            <button type="button" data-kw-chip="SIZE" class="px-2 py-0.5 rounded bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-mono text-[10px] font-bold cursor-pointer">+SIZE</button>
+                                            <button type="button" data-kw-chip="GUIDE" class="px-2 py-0.5 rounded bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-mono text-[10px] font-bold cursor-pointer">+GUIDE</button>
+                                            <button type="button" data-kw-chip="DEMO" class="px-2 py-0.5 rounded bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 font-mono text-[10px] font-bold cursor-pointer">+DEMO</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col justify-center gap-2.5 pt-2">
+                                        <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                                            <input id="igRuleMatchAny" type="checkbox" class="rounded accent-pink-700">
+                                            <span>Match ANY comment / message</span>
+                                        </label>
+                                        <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+                                            <input id="igRuleFollowGate" type="checkbox" class="rounded accent-pink-700">
+                                            <span>Enable Follow-Before-Link Viral Gate</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                                    <label class="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                                        <input id="igRulePublicReplyEnabled" type="checkbox" checked class="rounded accent-pink-700">
+                                        <span>Auto-reply publicly under Reel comment (boosts Reel reach!)</span>
                                     </label>
-                                    <label class="inline-flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
-                                        <input id="igRuleFollowGate" type="checkbox" class="rounded accent-pink-700">
-                                        <span>Enable Follow-Before-Link Gate</span>
-                                    </label>
+                                    <input id="igRulePublicReplyText" type="text" value="Hey! Just slid the direct link + 15% insider code into your DMs ✨" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none">
                                 </div>
-                            </div>
 
-                            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
-                                <label class="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
-                                    <input id="igRulePublicReplyEnabled" type="checkbox" checked class="rounded accent-pink-700">
-                                    <span>Auto-reply publicly under Reel comment (anti-spam rotated)</span>
-                                </label>
-                                <input id="igRulePublicReplyText" type="text" value="Hey! Just slid the direct link + 15% insider code into your DMs ✨" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none">
-                            </div>
-
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label for="igRuleBubble1" class="font-bold text-slate-700">DM Bubble 1 (Warm Human Opener) *</label>
-                                    <span id="igRuleB1Count" class="text-[10px] font-mono text-slate-500">0 / 640</span>
-                                </div>
-                                <textarea id="igRuleBubble1" rows="2" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">Hey! Thanks so much for commenting on our Reel—here is your direct link:</textarea>
-                            </div>
-
-                            <div>
-                                <div class="flex items-center justify-between mb-1">
-                                    <label for="igRuleBubble2" class="font-bold text-slate-700">DM Bubble 2 (Product Details + Offer)</label>
-                                    <span id="igRuleB2Count" class="text-[10px] font-mono text-slate-500">0 / 640</span>
-                                </div>
-                                <textarea id="igRuleBubble2" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">In stock right now with 15% Reel Exclusive Off + 1-tap UPI checkout. Tap below to grab yours!</textarea>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <div>
                                     <div class="flex items-center justify-between mb-1">
-                                        <label for="igRuleCtaLabel" class="font-bold text-slate-700">Checkout Button Label</label>
-                                        <span id="igRuleCtaCount" class="text-[10px] font-mono text-slate-500">0 / 20</span>
+                                        <label for="igRuleBubble1" class="font-bold text-slate-700">DM Bubble 1 (Warm Human Opener) *</label>
+                                        <span id="igRuleB1Count" class="text-[10px] font-mono text-slate-500">0 / 640</span>
                                     </div>
-                                    <input id="igRuleCtaLabel" type="text" maxlength="20" value="1-Tap UPI Checkout" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                    <textarea id="igRuleBubble1" rows="2" required class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">Hey! Thanks so much for commenting on our Reel—here is your direct link:</textarea>
                                 </div>
+
                                 <div>
-                                    <label for="igRuleCheckoutUrl" class="block font-bold text-slate-700 mb-1">Checkout URL (HTTPS only)</label>
-                                    <input id="igRuleCheckoutUrl" type="url" value="https://flying-cheetah.vercel.app/store.html" placeholder="https://yourstore.com/checkout" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <label for="igRuleBubble2" class="font-bold text-slate-700">DM Bubble 2 (Product Details + Offer)</label>
+                                        <span id="igRuleB2Count" class="text-[10px] font-mono text-slate-500">0 / 640</span>
+                                    </div>
+                                    <textarea id="igRuleBubble2" rows="2" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">In stock right now with 15% Reel Exclusive Off + 1-tap UPI checkout. Tap below to grab yours!</textarea>
                                 </div>
-                            </div>
 
-                            <button type="submit" id="btnSaveIgRule" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-black text-xs uppercase tracking-wider shadow-lg transition cursor-pointer">
-                                <i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>Save &amp; Activate Automation Rule
-                            </button>
-                        </form>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <label for="igRuleCtaLabel" class="font-bold text-slate-700">DM Button Label</label>
+                                            <span id="igRuleCtaCount" class="text-[10px] font-mono text-slate-500">0 / 20</span>
+                                        </div>
+                                        <input id="igRuleCtaLabel" type="text" maxlength="20" value="1-Tap UPI Checkout" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                    </div>
+                                    <div>
+                                        <label for="igRuleCheckoutUrl" class="block font-bold text-slate-700 mb-1">Button / Checkout URL (HTTPS)</label>
+                                        <input id="igRuleCheckoutUrl" type="url" value="https://flying-cheetah.vercel.app/store" placeholder="https://yourstore.com/checkout" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none">
+                                    </div>
+                                </div>
 
-                        <!-- Live Synchronized Phone Preview -->
-                        <div class="lg:col-span-5 rounded-3xl border border-slate-200 bg-slate-50/70 p-6 shadow-md space-y-4">
-                            <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
-                                <span class="text-xs font-extrabold text-bikDark"><i class="fa-solid fa-mobile-screen mr-1.5 text-pink-700" aria-hidden="true"></i>Live Instagram DM Preview</span>
-                                <span class="text-[10px] font-mono text-emerald-700 font-bold">Real-Time Sync</span>
-                            </div>
-                            <div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 text-xs shadow-sm">
-                                <div id="igPrevPublicReply" class="p-2.5 rounded-xl bg-pink-50 border border-pink-200 text-pink-900 text-[11px]">
-                                    Hey! Just slid the direct link + 15% insider code into your DMs ✨
+                                <button type="submit" id="btnSaveIgRule" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-black text-xs uppercase tracking-wider shadow-lg transition cursor-pointer">
+                                    <i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>Save &amp; Activate Automation Rule
+                                </button>
+                            </form>
+
+                            <!-- Live Synchronized iPhone Preview -->
+                            <div class="lg:col-span-5 rounded-3xl border border-slate-200 bg-gradient-to-b from-slate-50 to-white p-6 shadow-md space-y-4 lg:sticky lg:top-24">
+                                <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                                    <span class="text-xs font-extrabold text-bikDark"><i class="fa-solid fa-mobile-screen mr-1.5 text-pink-700" aria-hidden="true"></i>Live Instagram DM Preview</span>
+                                    <span class="text-[10px] font-mono text-emerald-700 font-bold">● Real-Time Sync</span>
                                 </div>
-                                <div class="flex justify-end">
-                                    <div class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-pink-700 to-purple-700 text-white text-[11px]">PRICE &amp; link please!</div>
-                                </div>
-                                <div id="igPrevBubble1" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-800 leading-relaxed">
-                                    Hey! Thanks so much for commenting on our Reel—here is your direct link:
-                                </div>
-                                <div id="igPrevBubble2" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-800 leading-relaxed">
-                                    In stock right now with 15% Reel Exclusive Off + 1-tap UPI checkout. Tap below to grab yours!
-                                </div>
-                                <div id="igPrevCtaBtn" class="w-full text-center py-2.5 px-3 rounded-xl bg-pink-700 text-white font-bold text-[11px]">
-                                    1-Tap UPI Checkout ➔
+                                <div class="rounded-3xl bg-white border-4 border-slate-900 p-4 space-y-3 text-xs shadow-xl">
+                                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-6 h-6 rounded-full bg-gradient-to-tr from-orange-500 via-pink-600 to-purple-600 text-white text-[10px] font-black flex items-center justify-center">IG</span>
+                                            <span class="font-bold text-slate-900 text-[11px]">Instagram Direct</span>
+                                        </div>
+                                        <span class="text-[10px] text-emerald-600 font-bold">Active now</span>
+                                    </div>
+                                    <div id="igPrevPublicReply" class="p-2.5 rounded-xl bg-pink-50 border border-pink-200 text-pink-900 text-[11px]">
+                                        Hey! Just slid the direct link + 15% insider code into your DMs ✨
+                                    </div>
+                                    <div class="flex justify-end">
+                                        <div id="igPrevShopperComment" class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-pink-700 to-purple-700 text-white text-[11px]">PRICE please! 🔥</div>
+                                    </div>
+                                    <div id="igPrevBubble1" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-800 leading-relaxed">
+                                        Hey! Thanks so much for commenting on our Reel—here is your direct link:
+                                    </div>
+                                    <div id="igPrevBubble2" class="px-3.5 py-2.5 rounded-2xl bg-slate-100 text-slate-800 leading-relaxed">
+                                        In stock right now with 15% Reel Exclusive Off + 1-tap UPI checkout. Tap below to grab yours!
+                                    </div>
+                                    <div id="igPrevCtaBtn" class="w-full text-center py-2.5 px-3 rounded-xl bg-pink-700 text-white font-bold text-[11px] shadow-sm">
+                                        1-Tap UPI Checkout ➔
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Step 4: Active Rules List & Execution Logs -->
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                        <div class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                <h3 class="text-sm font-extrabold text-bikDark">Your Active Automation Rules (<span id="igDashRulesCount">0</span>)</h3>
-                                <span class="text-[10px] font-mono text-slate-500">Click ON/OFF to toggle instantly</span>
+                    <!-- TAB 3: ACTIVE AUTOMATIONS & INSTANT LIVE TESTER -->
+                    <div id="igStudioPanel_rules" class="hidden space-y-4">
+                        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                <div>
+                                    <h3 class="text-base font-extrabold text-bikDark">Your Active Automation Rules (<span id="igDashRulesCount">0</span>)</h3>
+                                    <p class="text-xs text-slate-500">Toggle ON/OFF anytime or click <strong>Test Live</strong> to fire straight through Render FastAPI + 24/7 Cloud n8n.</p>
+                                </div>
+                                <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.switchTab('builder')" class="px-4 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white text-xs font-bold transition cursor-pointer">
+                                    + New Automation
+                                </button>
                             </div>
                             <div id="igDashRulesList" class="space-y-3"></div>
                         </div>
+                    </div>
 
-                        <div class="lg:col-span-5 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                                <h3 class="text-sm font-extrabold text-bikDark">Live Webhook Execution Logs</h3>
-                                <span class="text-[10px] font-mono text-emerald-700 font-bold">POST /api/v1/webhooks/instagram</span>
+                    <!-- TAB 4: LIVE EXECUTION LOGS & 24/7 CLOUD ENGINE STATUS -->
+                    <div id="igStudioPanel_logs" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                            <div class="lg:col-span-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                                    <h3 class="text-base font-extrabold text-bikDark">Live Webhook Execution Logs</h3>
+                                    <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.refresh()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-pink-50 text-slate-700 hover:text-pink-700 text-xs font-bold cursor-pointer">
+                                        <i class="fa-solid fa-rotate mr-1"></i>Refresh Logs
+                                    </button>
+                                </div>
+                                <div id="igDashLogsList" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
                             </div>
-                            <div id="igDashLogsList" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+                            <div class="lg:col-span-4 rounded-3xl border border-emerald-200 bg-emerald-50/40 p-6 shadow-sm space-y-3 text-xs">
+                                <div class="font-extrabold text-sm text-bikDark flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span>24/7 Cloud Infrastructure</span>
+                                </div>
+                                <div class="space-y-2 text-slate-700">
+                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Frontend Edge:</span><strong class="text-emerald-700">Vercel Live</strong></div>
+                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>FastAPI Engine:</span><strong class="text-emerald-700">Render 24/7</strong></div>
+                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Cloud n8n Bot:</span><strong class="font-mono text-pink-700">wk3p4St9Ex16FgJt</strong></div>
+                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Database CRM:</span><strong class="font-mono">Supabase Mumbai</strong></div>
+                                    <div class="flex justify-between py-1.5"><span>Meta API Version:</span><strong class="font-mono">Graph v21.0</strong></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -602,14 +721,14 @@
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-3">
-                        <a href="instagram-studio.html" class="px-4 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-xs font-bold text-white flex items-center gap-2 transition shadow-sm">
+                        <a href="#ig-self-serve-dashboard" class="px-4 py-2.5 rounded-xl bg-pink-700 hover:bg-pink-800 text-xs font-bold text-white flex items-center gap-2 transition shadow-sm">
                             <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-                            <span>Open IG Automation Studio ↗</span>
+                            <span>Open Unified Studio Above ↑</span>
                         </a>
-                        <button type="button" onclick="window.FC_LEADS && window.FC_LEADS.openAuditModal('Instagram DM Automation')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-pink-50 border border-pink-200 text-xs font-bold text-pink-700 flex items-center gap-2 transition shadow-sm cursor-pointer">
-                            <i class="fa-solid fa-diagram-project" aria-hidden="true"></i>
-                            <span>Deploy Custom Instagram Workflow ↗</span>
-                        </button>
+                        <a href="#ig-pricing" class="px-4 py-2.5 rounded-xl bg-white hover:bg-pink-50 border border-pink-200 text-xs font-bold text-pink-700 flex items-center gap-2 transition shadow-sm">
+                            <i class="fa-solid fa-tags" aria-hidden="true"></i>
+                            <span>View Normal &amp; Pro Plans ↓</span>
+                        </a>
                     </div>
                 </div>
 
@@ -867,12 +986,13 @@
                     </div>
                 </div>
 
-                <!-- Transparent SaaS Pricing Plans -->
-                <div class="space-y-8 pt-6 border-t border-slate-200">
+                <!-- Transparent 2-Plan Pricing (Normal & Pro) + 7-Day Free Trial + Competitor Comparison -->
+                <div id="ig-pricing" class="space-y-8 pt-6 border-t border-slate-200">
                     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
                         <div class="space-y-2">
-                            <span class="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full">0% Commission SaaS Pricing</span>
-                            <h2 class="text-3xl font-black text-bikDark font-display">Simple Plans That Scale Without Per-Contact Surprise Bills</h2>
+                            <span class="inline-block text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1 rounded-full">7-Day Free Trial • 2 Simple Plans • Direct UPI &amp; Cards</span>
+                            <h2 class="text-3xl font-black text-bikDark font-display">Choose Normal or Pro — Zero Per-Contact Surprise Bills</h2>
+                            <p class="text-xs sm:text-sm text-slate-600">Try either plan free for <strong>7 days</strong>. Pay via UPI (GPay / PhonePe / Paytm) or Card — cancel anytime.</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 text-xs font-bold">
@@ -886,51 +1006,182 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm card-anim flex flex-col justify-between space-y-6">
-                            <div class="space-y-3">
-                                <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Starter</div>
-                                <div class="text-3xl font-black text-bikDark font-display"><span id="igPriceStarter">₹999</span><span class="text-xs font-semibold text-slate-500">/mo</span></div>
-                                <p class="text-xs text-slate-600">For solo creators &amp; boutique D2C founders automating their first viral Reels.</p>
-                                <ul class="space-y-2 text-xs text-slate-700 pt-2">
-                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>1 Connected Instagram Business Account</li>
-                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>Unlimited Reel Comment &amp; Story Auto-DMs</li>
-                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>2-Bubble Human Cadence + Follow-Before-Link Gate</li>
-                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>0% Commission on UPI Checkout Links</li>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+                        <!-- PLAN 1: NORMAL PLAN -->
+                        <div class="rounded-3xl border border-slate-200 bg-white p-7 shadow-md card-anim flex flex-col justify-between space-y-6">
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-black uppercase tracking-wider text-slate-700">Normal Plan</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">7-Day Free Trial</span>
+                                </div>
+                                <div>
+                                    <div class="text-4xl font-black text-bikDark font-display"><span id="igPriceNormal">₹499</span><span class="text-xs font-semibold text-slate-500">/month</span></div>
+                                    <div id="igPriceNormalSub" class="text-[11px] text-slate-500 mt-1">₹0 today for 7 days • Billed monthly after trial</div>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">Built for solo creators, boutiques, and coaches automating Reel comments &amp; Story mentions without paying ₹1,200+ to overseas tools.</p>
+                                <ul class="space-y-2.5 text-xs text-slate-700 pt-2 border-t border-slate-100">
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i><strong>7-Day Free Trial</strong> (no card required to test)</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i><strong>1 Connected Instagram</strong> Professional Account</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i><strong>Up to 5,000 Automated DMs</strong> / month</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i><strong>5 Active Automations</strong> (Reel, Post, Story &amp; DM)</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>Instant Public Comment Reply + 2-Bubble Human DM</li>
+                                    <li><i class="fa-solid fa-check text-emerald-600 mr-2" aria-hidden="true"></i>Product / UPI Checkout Link Cards &amp; Live Logs</li>
                                 </ul>
                             </div>
-                            <a href="#ig-self-serve-dashboard" class="w-full text-center py-3 rounded-xl border border-slate-300 hover:border-pink-400 text-bikDark font-bold text-xs transition">Start 14-Day Free Trial</a>
+                            <div class="space-y-2">
+                                <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.openCheckout('normal', true)" class="w-full py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition cursor-pointer">
+                                    Start 7-Day Free Trial (Normal) ➔
+                                </button>
+                                <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.openCheckout('normal', false)" class="w-full py-2.5 rounded-xl border border-slate-300 hover:border-pink-400 bg-white text-slate-800 font-bold text-xs transition cursor-pointer">
+                                    Pay Now via UPI / Card
+                                </button>
+                            </div>
                         </div>
 
-                        <div class="rounded-3xl border-2 border-pink-600 bg-gradient-to-b from-pink-50/50 to-white p-6 shadow-xl card-anim flex flex-col justify-between space-y-6 relative">
-                            <span class="absolute -top-3 right-5 px-3 py-0.5 rounded-full bg-pink-700 text-white text-[10px] font-black uppercase tracking-wider">Most Popular</span>
-                            <div class="space-y-3">
-                                <div class="text-xs font-bold uppercase tracking-wider text-pink-700">Growth D2C</div>
-                                <div class="text-3xl font-black text-bikDark font-display"><span id="igPriceGrowth">₹2,999</span><span class="text-xs font-semibold text-slate-500">/mo</span></div>
-                                <p class="text-xs text-slate-600">Full Hinglish AI Stylist + Shopify Catalog Sync + WhatsApp &amp; Borzo GPS Bridge.</p>
-                                <ul class="space-y-2 text-xs text-slate-700 pt-2">
-                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>Up to 3 Instagram &amp; WhatsApp Accounts</li>
-                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>24-Element Hinglish/English AI Bargaining &amp; Sizing</li>
-                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>Live Shopify Stock + Razorpay UPI + Borzo GPS</li>
-                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>Supabase CRM Lead Sync &amp; Custom n8n Webhooks</li>
+                        <!-- PLAN 2: PRO PLAN -->
+                        <div class="rounded-3xl border-2 border-pink-600 bg-gradient-to-b from-pink-50/60 via-white to-white p-7 shadow-xl card-anim flex flex-col justify-between space-y-6 relative">
+                            <span class="absolute -top-3.5 right-6 px-3.5 py-1 rounded-full bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 text-white text-[10px] font-black uppercase tracking-wider shadow">Most Popular • Unlimited Viral Scale</span>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-black uppercase tracking-wider text-pink-700">Pro Plan</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-pink-100 border border-pink-200 text-pink-800 text-[10px] font-bold">7-Day Free Trial</span>
+                                </div>
+                                <div>
+                                    <div class="text-4xl font-black text-bikDark font-display"><span id="igPricePro">₹1,499</span><span class="text-xs font-semibold text-slate-500">/month</span></div>
+                                    <div id="igPriceProSub" class="text-[11px] text-pink-700 font-semibold mt-1">₹0 today for 7 days • Zero per-contact viral overage</div>
+                                </div>
+                                <p class="text-xs text-slate-600 leading-relaxed">Complete growth powerhouse for viral creators, D2C brands &amp; agencies — unlimited DMs, Hinglish AI closer, Follow-Gate, and UPI Checkout.</p>
+                                <ul class="space-y-2.5 text-xs text-slate-700 pt-2 border-t border-pink-100">
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i><strong>7-Day Free Trial</strong> with all Pro features unlocked</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i><strong>Up to 5 Connected Instagram Accounts</strong></li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i><strong>UNLIMITED Automated DMs &amp; Contacts</strong> (₹0 viral surge fees!)</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i><strong>UNLIMITED Automations</strong> + All 6 Viral Templates</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i><strong>Follow-Before-Link</strong> Viral Follower Growth Gate</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i><strong>24/7 Cloud n8n AI Hinglish &amp; English Sales Closer</strong></li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i>In-DM UPI/Razorpay Checkout + Supabase CRM + WhatsApp Bridge</li>
+                                    <li><i class="fa-solid fa-check text-pink-700 mr-2" aria-hidden="true"></i><strong>Zero Flying Cheetah Branding</strong> + Priority Mumbai Support</li>
                                 </ul>
                             </div>
-                            <a href="#ig-self-serve-dashboard" class="w-full text-center py-3 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs shadow-md transition">Launch Growth Free Trial ➔</a>
+                            <div class="space-y-2">
+                                <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.openCheckout('pro', true)" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-orange-600 via-pink-700 to-purple-700 hover:from-orange-700 hover:via-pink-800 hover:to-purple-800 text-white font-black text-xs shadow-lg transition cursor-pointer">
+                                    Start 7-Day Free Trial (Pro) ➔
+                                </button>
+                                <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.openCheckout('pro', false)" class="w-full py-2.5 rounded-xl border border-pink-300 bg-pink-50 hover:bg-pink-100 text-pink-900 font-bold text-xs transition cursor-pointer">
+                                    Instant Upgrade via UPI / Razorpay
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Competitor Comparison Table -->
+                    <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm space-y-4 overflow-x-auto">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-base font-extrabold text-bikDark">How Flying Cheetah Beats Global &amp; Indian Competitors</h3>
+                            <span class="text-[11px] font-mono text-emerald-700 font-bold">2026 Market Comparison</span>
+                        </div>
+                        <table class="w-full text-left text-xs border-collapse min-w-[620px]">
+                            <thead>
+                                <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+                                    <th class="py-2.5 pr-4">Platform</th>
+                                    <th class="py-2.5 px-3">Starting Paid</th>
+                                    <th class="py-2.5 px-3">Viral Overage Risk</th>
+                                    <th class="py-2.5 px-3">Hinglish AI + UPI</th>
+                                    <th class="py-2.5 pl-3">Trial &amp; UPI Billing</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr class="bg-pink-50/50 font-bold text-bikDark">
+                                    <td class="py-3 pr-4 text-pink-700">🐆 Flying Cheetah</td>
+                                    <td class="py-3 px-3">₹499/mo (Normal) / ₹1,499 (Pro)</td>
+                                    <td class="py-3 px-3 text-emerald-700">₹0 (Unlimited on Pro)</td>
+                                    <td class="py-3 px-3 text-emerald-700">✅ Built-In 24/7 n8n AI + UPI</td>
+                                    <td class="py-3 pl-3 text-emerald-700">✅ 7-Day Trial + UPI/Cards</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-4 font-semibold">ManyChat</td>
+                                    <td class="py-2.5 px-3">$15–$29+/mo (₹1,300–₹4,500+)</td>
+                                    <td class="py-2.5 px-3 text-red-600">High (per-contact tiers)</td>
+                                    <td class="py-2.5 px-3 text-slate-500">❌ No native UPI/Hinglish</td>
+                                    <td class="py-2.5 pl-3 text-slate-500">USD cards only</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-4 font-semibold">LinkDM</td>
+                                    <td class="py-2.5 px-3">$19/mo (~₹1,650/mo)</td>
+                                    <td class="py-2.5 px-3 text-amber-700">25k DM cap</td>
+                                    <td class="py-2.5 px-3 text-slate-500">❌ Link delivery only</td>
+                                    <td class="py-2.5 pl-3 text-slate-500">USD cards only</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-4 font-semibold">Zorcha</td>
+                                    <td class="py-2.5 px-3">₹1,199/mo (Pro) – ₹2,999/mo</td>
+                                    <td class="py-2.5 px-3 text-emerald-700">Flat tier</td>
+                                    <td class="py-2.5 px-3 text-amber-700">Basic flows + sales fee</td>
+                                    <td class="py-2.5 pl-3 text-slate-600">INR supported</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-4 font-semibold">SuperProfile</td>
+                                    <td class="py-2.5 px-3">₹499–₹1,999/mo + 5% sales fee</td>
+                                    <td class="py-2.5 px-3 text-amber-700">500–2,500 AI credit cap</td>
+                                    <td class="py-2.5 px-3 text-amber-700">5% platform commission</td>
+                                    <td class="py-2.5 pl-3 text-slate-600">INR + GST</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 pr-4 font-semibold">ReplyRush</td>
+                                    <td class="py-2.5 px-3">$10–$25/mo (₹860–₹2,150)</td>
+                                    <td class="py-2.5 px-3 text-amber-700">7.5k–40k DM cap</td>
+                                    <td class="py-2.5 px-3 text-slate-500">❌ No AI sales closer</td>
+                                    <td class="py-2.5 pl-3 text-slate-500">USD cards only</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- UNIFIED 7-DAY TRIAL & DIRECT UPI / RAZORPAY CHECKOUT MODAL -->
+                <div id="igCheckoutModal" role="dialog" aria-modal="true" aria-labelledby="igCheckoutTitle" class="hidden fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4">
+                    <div class="bg-white rounded-3xl border border-pink-200 shadow-2xl max-w-lg w-full p-6 sm:p-7 space-y-5 relative max-h-[90vh] overflow-y-auto">
+                        <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.closeCheckout()" aria-label="Close checkout modal" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer">✕</button>
+                        <div class="space-y-1 pr-8">
+                            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-black uppercase">Instant Activation • 0% Hidden Fees</span>
+                            <h3 id="igCheckoutTitle" class="text-xl font-black text-bikDark font-display">Pro Plan — 7-Day Free Trial or Instant UPI</h3>
+                            <p id="igCheckoutPriceLabel" class="text-xs font-semibold text-pink-700">₹1,499/month</p>
                         </div>
 
-                        <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm card-anim flex flex-col justify-between space-y-6">
-                            <div class="space-y-3">
-                                <div class="text-xs font-bold uppercase tracking-wider text-purple-700">Agency &amp; Enterprise</div>
-                                <div class="text-3xl font-black text-bikDark font-display"><span id="igPriceEnterprise">₹6,999</span><span class="text-xs font-semibold text-slate-500">/mo</span></div>
-                                <p class="text-xs text-slate-600">For agencies &amp; high-volume flagships managing 10+ client brands with dedicated SLA.</p>
-                                <ul class="space-y-2 text-xs text-slate-700 pt-2">
-                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>Up to 15 Client Workspaces (Strict RLS Isolation)</li>
-                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>Dedicated 24/7 n8n Queue Mode Cluster</li>
-                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>White-Label OAuth Onboarding &amp; CAPI Attribution</li>
-                                    <li><i class="fa-solid fa-check text-purple-700 mr-2" aria-hidden="true"></i>Direct Founder WhatsApp Engineering Support</li>
-                                </ul>
+                        <div id="igCheckoutStatus" class="hidden"></div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" id="btnCheckoutStartTrial" class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs shadow-md transition cursor-pointer">
+                                <i class="fa-solid fa-gift mr-1.5"></i>Start 7-Day Free Trial (₹0)
+                            </button>
+                            <button type="button" id="btnCheckoutShowUpi" class="py-3.5 px-4 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-black text-xs shadow-md transition cursor-pointer">
+                                <i class="fa-solid fa-qrcode mr-1.5"></i>Pay Now via UPI / QR
+                            </button>
+                        </div>
+
+                        <button type="button" id="btnPayRazorpayLive" class="hidden w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition cursor-pointer">
+                            <i class="fa-solid fa-credit-card mr-1.5"></i>Pay via Razorpay (UPI AutoPay / Cards / NetBanking)
+                        </button>
+
+                        <!-- Direct Bank UPI QR & UTR Verification Panel -->
+                        <div id="igCheckoutUpiArea" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-4 text-xs">
+                            <div class="flex flex-col sm:flex-row items-center gap-4">
+                                <img id="igCheckoutUpiQr" src="" alt="Scan UPI QR code with GPay, PhonePe, or Paytm" class="w-36 h-36 rounded-2xl border border-slate-300 bg-white p-1.5 shadow-sm shrink-0">
+                                <div class="space-y-2 text-center sm:text-left">
+                                    <div class="font-extrabold text-bikDark">Scan with GPay / PhonePe / Paytm</div>
+                                    <div class="text-slate-600">UPI ID: <strong id="igCheckoutUpiId" class="font-mono text-pink-700">flyingcheetah@upi</strong></div>
+                                    <div class="text-[11px] text-slate-500">Order Ref: <code id="igCheckoutOrderRef" class="font-mono">FC-PRO</code></div>
+                                    <a id="igCheckoutUpiDeepLink" href="#" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-pink-700 text-white font-bold text-[11px] transition">
+                                        <i class="fa-solid fa-mobile-screen-button"></i>Open UPI App on Mobile
+                                    </a>
+                                </div>
                             </div>
-                            <button type="button" onclick="window.FC_LEADS && window.FC_LEADS.openAuditModal('Instagram DM Automation')" class="w-full text-center py-3 rounded-xl border border-purple-300 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-xs transition cursor-pointer">Book Agency Architecture Call</button>
+                            <div class="pt-3 border-t border-slate-200 space-y-2">
+                                <label for="igCheckoutUtrInput" class="block font-bold text-slate-700">Paid via UPI? Enter 12-Digit UTR / Reference Number for Instant Activation:</label>
+                                <div class="flex gap-2">
+                                    <input id="igCheckoutUtrInput" type="text" placeholder="e.g. 412345678901" class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-300 font-mono text-xs focus:ring-2 focus:ring-pink-500 outline-none">
+                                    <button type="button" id="btnCheckoutVerifyUtr" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer">Activate Plan</button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1430,11 +1681,11 @@
 
     <!-- Supabase & Flying Cheetah Backend Architecture SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js?v=20261230"></script>
-    <script src="js/auth.js?v=20261230"></script>
-    <script src="js/leads.js?v=20261230"></script>
-    <script src="js/fc-widgets.js?v=20261230"></script>
-    <script src="js/instagram-dashboard.js?v=20261230"></script>
+    <script src="js/supabase-client.js?v=20270101"></script>
+    <script src="js/auth.js?v=20270101"></script>
+    <script src="js/leads.js?v=20270101"></script>
+    <script src="js/fc-widgets.js?v=20270101"></script>
+    <script src="js/instagram-dashboard.js?v=20270101"></script>
 
     <script>
         // Accessible Header Dropdowns (Home & Products)
@@ -1530,19 +1781,29 @@
             if (ordOut) ordOut.textContent = paidOrders.toLocaleString('en-IN') + ' orders';
         }
 
-        // Transparent SaaS Pricing Switcher (Monthly/Annual & INR/USD)
-        const IG_PRICING_STATE = { billing: 'monthly', currency: 'INR' };
+        // Transparent 2-Plan Pricing Switcher (Normal & Pro — Monthly/Annual & INR/USD)
+        window.IG_PRICING_STATE = { billing: 'monthly', currency: 'INR' };
+        const IG_PRICING_STATE = window.IG_PRICING_STATE;
         const IG_PRICING_TABLE = {
-            INR: { monthly: ['₹999', '₹2,999', '₹6,999'], annual: ['₹799', '₹2,399', '₹5,599'] },
-            USD: { monthly: ['$12', '$36', '$84'], annual: ['$9', '$29', '$67'] }
+            INR: {
+                monthly: { normal: '₹499', pro: '₹1,499', normalSub: '₹0 today for 7 days • Billed ₹499/mo after trial', proSub: '₹0 today for 7 days • Billed ₹1,499/mo after trial' },
+                annual: { normal: '₹399', pro: '₹1,199', normalSub: '₹0 today for 7 days • Billed ₹4,788/yr (Save 20%)', proSub: '₹0 today for 7 days • Billed ₹14,388/yr (Save 20%)' }
+            },
+            USD: {
+                monthly: { normal: '$6', pro: '$19', normalSub: '$0 today for 7 days • Billed $6/mo after trial', proSub: '$0 today for 7 days • Billed $19/mo after trial' },
+                annual: { normal: '$5', pro: '$15', normalSub: '$0 today for 7 days • Billed $60/yr (Save 20%)', proSub: '$0 today for 7 days • Billed $180/yr (Save 20%)' }
+            }
         };
         function renderIgPricing() {
             const vals = IG_PRICING_TABLE[IG_PRICING_STATE.currency][IG_PRICING_STATE.billing];
-            const ids = ['igPriceStarter', 'igPriceGrowth', 'igPriceEnterprise'];
-            ids.forEach(function(id, idx) {
-                const el = document.getElementById(id);
-                if (el) el.textContent = vals[idx];
-            });
+            const nEl = document.getElementById('igPriceNormal');
+            const pEl = document.getElementById('igPricePro');
+            const nSub = document.getElementById('igPriceNormalSub');
+            const pSub = document.getElementById('igPriceProSub');
+            if (nEl) nEl.textContent = vals.normal;
+            if (pEl) pEl.textContent = vals.pro;
+            if (nSub) nSub.textContent = vals.normalSub;
+            if (pSub) pSub.textContent = vals.proSub;
             const mBtn = document.getElementById('igPlanMonthlyBtn');
             const aBtn = document.getElementById('igPlanAnnualBtn');
             const iBtn = document.getElementById('igPlanInrBtn');

@@ -171,31 +171,39 @@
     }
 
     // Exchange a verified Supabase OAuth/Password access_token for a signed backend JWT (fc_backend_token)
-    async function exchangeSupabaseForBackendToken(sbAccessToken) {
+    async function exchangeSupabaseForBackendToken(sbAccessToken, maxAttempts = 3) {
         if (!sbAccessToken || typeof fetch !== 'function') return null;
-        try {
-            const apiBase = getApiBase();
-            const resp = await fetch(`${apiBase}/api/v1/auth/supabase-session`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${sbAccessToken}`
-                },
-                body: JSON.stringify({ access_token: sbAccessToken })
-            });
-            if (resp.ok) {
-                const data = await resp.json().catch(() => ({}));
-                if (data.access_token) {
-                    localStorage.setItem('fc_backend_token', data.access_token);
+        const apiBase = getApiBase();
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const resp = await fetch(`${apiBase}/api/v1/auth/supabase-session`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${sbAccessToken}`
+                    },
+                    body: JSON.stringify({ access_token: sbAccessToken })
+                });
+                if (resp.ok) {
+                    const data = await resp.json().catch(() => ({}));
+                    if (data.access_token) {
+                        localStorage.setItem('fc_backend_token', data.access_token);
+                    }
+                    if (data.user) {
+                        currentProfile = { ...(currentProfile || {}), ...data.user };
+                        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                    }
+                    return data;
                 }
-                if (data.user) {
-                    currentProfile = { ...(currentProfile || {}), ...data.user };
-                    localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                if (resp.status >= 400 && resp.status < 500 && resp.status !== 429) {
+                    break;
                 }
-                return data;
+            } catch (err) {
+                console.warn(`[Auth Backend Session Exchange Attempt ${attempt}/${maxAttempts}]:`, err);
             }
-        } catch (err) {
-            console.warn('[Auth Backend Session Exchange Notice]:', err);
+            if (attempt < maxAttempts) {
+                await new Promise((r) => setTimeout(r, 700 * attempt));
+            }
         }
         return null;
     }
