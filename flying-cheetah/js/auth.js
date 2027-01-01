@@ -4182,10 +4182,11 @@
 
         // Handle error parameters returned from provider
         if (err || errDesc) {
-            console.warn('[Auth OAuth Callback Error]:', err, errDesc);
+            const readableErr = (errDesc || err || '').replace(/\+/g, ' ');
+            console.warn('[Auth OAuth Callback Error]:', err, readableErr);
             window.history.replaceState({}, document.title, window.location.pathname);
             setTimeout(() => {
-                showAuthToast('Google sign-in was cancelled or could not be completed. Please try again or use Email & Password.', 'notice');
+                showAuthToast('Google sign-in error: ' + (readableErr || 'Please try again or use Email & Password.'), 'notice');
                 openAuthModal('signin');
             }, 250);
             return;
