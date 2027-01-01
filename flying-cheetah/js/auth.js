@@ -681,7 +681,7 @@
                         <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10px] font-bold text-slate-600 bg-slate-50 p-1.5 rounded-xl border border-slate-100">
                             <div class="flex items-center justify-center gap-1">
                                 <i class="fa-solid fa-check text-emerald-500"></i>
-                                <span>14 Days Full Suite</span>
+                                <span>7 Days Full Suite</span>
                             </div>
                             <div class="flex items-center justify-center gap-1 border-x border-slate-200">
                                 <i class="fa-solid fa-credit-card text-emerald-500"></i>
@@ -1099,7 +1099,7 @@
                                 <div class="min-w-0">
                                     <div class="flex items-center gap-2">
                                         <span id="fcSecFullName" class="text-sm font-black text-bikDark truncate">Merchant Founder</span>
-                                        <span id="fcSecMembershipBadge" class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">14d Free Trial</span>
+                                        <span id="fcSecMembershipBadge" class="text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">7d Free Trial</span>
                                     </div>
                                     <div id="fcSecAccountStatus" class="text-[11px] text-slate-500 truncate">1-Account Bound Identity • Active Merchant</div>
                                 </div>
@@ -2785,7 +2785,7 @@
                 }
 
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Activating 14-Day Trial...</span>`;
+                submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Activating 7-Day Trial...</span>`;
 
                 try {
                     // 1. Call Backend API first to enforce 1-Account = 1-Email & 1-Phone uniqueness and create Supabase account
@@ -2961,7 +2961,7 @@
                     trialForm.reset();
                     updatePasswordUI();
                     closeAuthModal();
-                    showAuthToast(`🎉 Welcome ${name}! Your 14-day free trial is now active.`, 'success');
+                    showAuthToast(`🎉 Welcome ${name}! Your 7-day free trial is now active.`, 'success');
 
                     // Global event
                     window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
@@ -3276,7 +3276,7 @@
             phoneEl.className = phone ? 'font-mono font-bold text-slate-800 text-xs truncate' : 'font-sans italic text-slate-400 text-xs truncate';
         }
         if (badgeEl) {
-            badgeEl.textContent = isAdmin ? 'Admin Privileges' : '14d Free Trial Active';
+            badgeEl.textContent = isAdmin ? 'Admin Privileges' : '7d Free Trial Active';
             badgeEl.className = `text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${isAdmin ? 'bg-orange-100 text-bikOrange' : 'bg-emerald-100 text-emerald-800'}`;
         }
         if (statusEl) {
@@ -3967,7 +3967,7 @@
                             <div class="text-left hidden md:block">
                                 <span class="text-xs font-bold text-slate-800 block leading-tight max-w-[110px] truncate">${name}</span>
                                 ${isAdmin ? `<span class="text-[9px] text-bikOrange font-black uppercase tracking-wider">Admin</span>` 
-                                          : `<span class="text-[9px] text-emerald-600 font-bold tracking-wider">14d Free Trial</span>`}
+                                          : `<span class="text-[9px] text-emerald-600 font-bold tracking-wider">7d Free Trial</span>`}
                             </div>
                             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-hover/auth:rotate-180 transition ml-1"></i>
                         </button>
@@ -3984,7 +3984,7 @@
                                             <i class="fa-solid fa-sparkles text-emerald-500"></i>
                                             <span>7-Day Free Trial Active</span>
                                         </div>
-                                        <div class="text-[9px] text-emerald-600 mt-0.5">14 days left • Full AI suite enabled</div>
+                                        <div class="text-[9px] text-emerald-600 mt-0.5">7 days left • Full AI suite enabled</div>
                                     </div>
                                 `}
                             </div>
@@ -4061,7 +4061,7 @@
                                    text === 'start free' || 
                                    text === 'start free trial' || 
                                    text === 'claim free trial' ||
-                                   text === 'claim 14-day free trial' ||
+                                   text === 'claim 7-day free trial' ||
                                    text === 'claim 14-day free pilot' ||
                                    text === 'start free pilot' ||
                                    text === 'start store build' ||

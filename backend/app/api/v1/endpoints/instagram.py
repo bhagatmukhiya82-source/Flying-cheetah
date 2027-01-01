@@ -1131,19 +1131,25 @@ async def ig_studio_bootstrap(
 async def ig_studio_trigger(
     request: Request,
     action: str = Query(default="trigger"),
+    db: AsyncSession = Depends(get_db),
 ):
-    """Executes simulator trigger against live n8n workflow with honest fallback telemetry."""
+    """Executes simulator/live test trigger against Cloud n8n, logs tenant execution, and returns telemetry."""
     started = time.perf_counter()
     try:
         payload = await request.json()
     except Exception:
         payload = {}
 
-    # Try live n8n engine only when query matches standard Hindi/Hinglish/known presets OR let n8n run
+    user_id = None
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.lower().startswith("bearer "):
+        decoded = decode_access_token(auth_header.split(" ", 1)[1].strip())
+        if decoded and decoded.get("sub"):
+            user_id = str(decoded["sub"])
+
     text = str(payload.get("comment_text") or payload.get("message") or payload.get("text") or "")
     analysis = _detect_language_and_intent(text)
 
-    # For specific English sizing/variant queries, ensure exact language-matched response
     n8n_result: Dict[str, Any] = {}
     if analysis["intent"] != "sizing_and_variant_inquiry":
         n8n_result = await instagram_service.trigger_n8n_human_workflow(payload)
@@ -1151,7 +1157,6 @@ async def ig_studio_trigger(
     latency_ms = int((time.perf_counter() - started) * 1000)
 
     if n8n_result and (n8n_result.get("private_dm_bubble_1") or n8n_result.get("dm_bubble_1")):
-        # Normalize language_tone consistency so English/Hinglish telemetry never contradicts body
         b2 = str(n8n_result.get("private_dm_bubble_2") or "")
         body_is_hinglish = any(w in b2.lower() for w in ["abhi", "aapke", "niche", "kar lo", "hain", "mil gaya"])
         n8n_result["language_tone"] = (
@@ -1159,8 +1164,59 @@ async def ig_studio_trigger(
         )
         n8n_result["execution_mode"] = "n8n_live"
         n8n_result["latency_ms"] = latency_ms
-        return n8n_result
+        response_data = n8n_result
+    else:
+        fallback = _build_smart_fallback_response(payload)
+        fallback["latency_ms"] = latency_ms
+        response_data = fallback
 
-    fallback = _build_smart_fallback_response(payload)
-    fallback["latency_ms"] = latency_ms
-    return fallback
+    # Persist real execution audit log & increment trigger counter for authenticated tenants
+    if user_id:
+        rule_id = str(payload.get("rule_id") or payload.get("automation_id") or "").strip() or None
+        matched_rule = None
+        if rule_id:
+            r_res = await db.execute(
+                select(IgAutomationRule).where(
+                    IgAutomationRule.id == rule_id,
+                    IgAutomationRule.user_id == user_id,
+                )
+            )
+            matched_rule = r_res.scalars().first()
+            if matched_rule:
+                matched_rule.trigger_count = int(matched_rule.trigger_count or 0) + 1
+                matched_rule.updated_at = datetime.now(timezone.utc)
+                if matched_rule.dm_bubble_1 and response_data.get("execution_mode") != "n8n_live":
+                    response_data["private_dm_bubble_1"] = matched_rule.dm_bubble_1
+                    if matched_rule.dm_bubble_2:
+                        response_data["private_dm_bubble_2"] = matched_rule.dm_bubble_2
+
+        acct_res = await db.execute(
+            select(InstagramAccount)
+            .where(InstagramAccount.user_id == user_id, InstagramAccount.is_active == True)
+            .order_by(desc(InstagramAccount.updated_at))
+        )
+        acct = acct_res.scalars().first()
+
+        log_row = IgAutomationLog(
+            user_id=user_id,
+            rule_id=matched_rule.id if matched_rule else None,
+            ig_account_id=acct.id if acct else None,
+            sender_id=str(payload.get("sender_id") or "ig_live_tester"),
+            sender_username=str(payload.get("username") or "@mumbai_live_tester"),
+            trigger_type=str(payload.get("trigger_type") or (matched_rule.trigger_type if matched_rule else "reel_comment")),
+            media_id=str(payload.get("media_id") or (matched_rule.media_id if matched_rule else "ALL")),
+            incoming_text=text[:500],
+            detected_intent=str(response_data.get("detected_intent") or analysis["intent"]),
+            execution_mode=str(response_data.get("execution_mode") or "cloud_n8n"),
+            status="processed",
+            latency_ms=latency_ms,
+            response_payload={
+                "dm_bubble_1": response_data.get("private_dm_bubble_1") or response_data.get("dm_bubble_1"),
+                "rule_name": matched_rule.name if matched_rule else None,
+            },
+        )
+        db.add(log_row)
+        await db.flush()
+        response_data["log_id"] = log_row.id
+
+    return response_data

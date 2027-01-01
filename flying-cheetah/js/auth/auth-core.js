@@ -380,7 +380,7 @@
                             <div class="text-left hidden md:block">
                                 <span class="text-xs font-bold text-slate-800 block leading-tight max-w-[110px] truncate">${name}</span>
                                 ${isAdmin ? `<span class="text-[9px] text-bikOrange font-black uppercase tracking-wider">Admin</span>` 
-                                          : `<span class="text-[9px] text-emerald-600 font-bold tracking-wider">14d Free Trial</span>`}
+                                          : `<span class="text-[9px] text-emerald-600 font-bold tracking-wider">7d Free Trial</span>`}
                             </div>
                             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-hover/auth:rotate-180 transition ml-1"></i>
                         </button>
