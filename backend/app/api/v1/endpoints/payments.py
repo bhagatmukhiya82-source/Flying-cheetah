@@ -142,7 +142,7 @@ def _build_upi_intent(amount_inr: int, note: str, tx_ref: str) -> Dict[str, Any]
 
 
 async def _get_user_profile(db: AsyncSession, user_payload: dict) -> Profile:
-    sub = str(user_payload.get("sub") or "")
+    sub = str(user_payload.get("sub") or "").strip()
     email = (user_payload.get("email") or "").lower().strip()
     profile = None
     if sub:
@@ -151,6 +151,26 @@ async def _get_user_profile(db: AsyncSession, user_payload: dict) -> Profile:
     if not profile and email:
         res = await db.execute(select(Profile).where(Profile.email == email))
         profile = res.scalar_one_or_none()
+    if not profile and settings.SUPABASE_AUTH_MIRROR_ENABLED and sub and email:
+        try:
+            profile = Profile(
+                id=sub,
+                email=email,
+                full_name=str(user_payload.get("name") or email.split("@")[0]),
+                role=str(user_payload.get("role") or "client"),
+                trial_active=True,
+                trial_started_at=datetime.now(timezone.utc),
+                trial_days_left=settings.FREE_TRIAL_DAYS,
+                plan_tier="trial_7d",
+                plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
+            )
+            db.add(profile)
+            await db.commit()
+            await db.refresh(profile)
+        except Exception:
+            await db.rollback()
+            res = await db.execute(select(Profile).where(Profile.email == email))
+            profile = res.scalar_one_or_none()
     if not profile:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

@@ -897,20 +897,24 @@ async def get_current_user_profile(
         sub = str(current_token.get("sub") or "").strip()
         if email_claim and sub:
             role = "admin" if _is_admin_email(email_claim) else str(current_token.get("role") or "client")
-            profile = Profile(
-                id=sub,
-                email=email_clean if (email_clean := email_claim) else email_claim,
-                full_name=str(current_token.get("name") or email_claim.split("@")[0]),
-                role=role,
-                trial_active=True,
-                trial_started_at=datetime.now(timezone.utc),
-                trial_days_left=settings.FREE_TRIAL_DAYS,
-                plan_tier="trial_7d",
-                plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
-            )
-            db.add(profile)
-            await db.commit()
-            await db.refresh(profile)
+            try:
+                profile = Profile(
+                    id=sub,
+                    email=email_claim,
+                    full_name=str(current_token.get("name") or email_claim.split("@")[0]),
+                    role=role,
+                    trial_active=True,
+                    trial_started_at=datetime.now(timezone.utc),
+                    trial_days_left=settings.FREE_TRIAL_DAYS,
+                    plan_tier="trial_7d",
+                    plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
+                )
+                db.add(profile)
+                await db.commit()
+                await db.refresh(profile)
+            except Exception:
+                await db.rollback()
+                profile = await _resolve_profile_from_token(db, current_token)
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found.")
     return profile
