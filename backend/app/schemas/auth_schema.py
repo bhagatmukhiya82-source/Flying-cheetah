@@ -47,6 +47,7 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in_minutes: int
     user: dict
+    sb_session: Optional[dict] = None
 
 class UserProfileResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

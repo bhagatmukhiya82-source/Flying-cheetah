@@ -2785,7 +2785,7 @@
                 }
 
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Activating 7-Day Trial...</span>`;
+                submitBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm"></i> <span>Activating 14-Day Trial...</span>`;
 
                 try {
                     // 1. Call Backend API first to enforce 1-Account = 1-Email & 1-Phone uniqueness and create Supabase account
@@ -2839,7 +2839,7 @@
                     }
 
                     let signUpUser = null;
-                    // Hydrate live Supabase browser session without triggering a duplicate signUp collision
+                    // Hydrate live Supabase browser session cleanly (skip redundant network round-trip when backend already registered)
                     try {
                         if (backendSbSession && typeof client.auth.setSession === 'function') {
                             const { data: setSessData } = await client.auth.setSession({
@@ -2847,10 +2847,7 @@
                                 refresh_token: backendSbSession.refresh_token
                             });
                             signUpUser = setSessData?.user || setSessData?.session?.user || null;
-                        } else if (backendRegistered && typeof client.auth.signInWithPassword === 'function') {
-                            const { data: signInData } = await client.auth.signInWithPassword({ email, password });
-                            signUpUser = signInData?.user || null;
-                        } else if (typeof client.auth.signUp === 'function') {
+                        } else if (!backendRegistered && typeof client.auth.signUp === 'function') {
                             const { data, error } = await client.auth.signUp({
                                 email,
                                 password,
@@ -2860,8 +2857,8 @@
                                         phone: phone,
                                         store_url: storeUrl,
                                         trial_active: true,
-                                        trial_days_left: 14,
-                                        trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+                                        trial_days_left: 7,
+                                        trial_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
                                     }
                                 }
                             });
@@ -2887,9 +2884,9 @@
                             store_url: storeUrl,
                             role: isAdm ? 'admin' : 'client',
                             trial_active: true,
-                            trial_days_left: 14
+                            trial_days_left: 7
                         },
-                        app_metadata: { provider: '14-Day Free Pilot Registration' }
+                        app_metadata: { provider: '7-Day Free Trial Registration' }
                     };
 
                     currentUser = userObj;
@@ -2901,7 +2898,7 @@
                         whatsapp_support: phone,
                         role: isAdm ? 'admin' : 'client',
                         trial_active: true,
-                        trial_days_left: 14,
+                        trial_days_left: 7,
                         ...(backendUserData || {})
                     };
 
@@ -2916,57 +2913,49 @@
                         localStorage.setItem('fc_merchant_profile', JSON.stringify(backendUserData));
                     }
 
-                    // 1. Save lead record to Supabase
-                    try {
-                        const trialLead = {
-                            name,
-                            email,
-                            phone,
-                            service: '7-Day Free Trial Sign-up',
-                            message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
-                            source_page: window.location.pathname.split('/').pop() || 'index.html',
-                            status: 'new'
-                        };
-                        await client.from('leads_inquiries').insert([trialLead]);
-                        console.log('[Trial DB Sync]: Lead recorded in Supabase.');
-                    } catch (dbErr) {
-                        console.log('[Trial DB Sync error]:', dbErr);
-                    }
-
-                    // 2. Dispatch to Google Sheet Webhook if available
-                    if (window.FC_LEADS && typeof window.FC_LEADS.triggerN8nWebhook === 'function') {
-                        window.FC_LEADS.triggerN8nWebhook({
-                            name,
-                            email,
-                            phone,
-                            service: '7-Day Free Trial Registration',
-                            message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
-                            source_page: window.location.pathname
-                        });
-                    }
-
-                    // 3. Send instant email notification
-                    sessionStorage.removeItem('fc_login_alert_sent_' + userObj.id);
-                    sessionStorage.removeItem('fc_login_alert_sent_' + userObj.email);
-                    notifyAgencyOfLogin(userObj, 'TRIAL_SIGNUP');
-
-                    // 4. Update UI in place (no forced redirect to demo.html)
-                    if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setUser === 'function') {
-                        window.FC_AUTH_CORE.setUser(currentUser);
-                    }
-                    if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setProfile === 'function') {
-                        window.FC_AUTH_CORE.setProfile(currentProfile);
-                    }
+                    // 1. Update UI immediately (<1s perceived signup speed!)
                     syncNavbarUI();
                     trialForm.reset();
                     updatePasswordUI();
                     closeAuthModal();
                     showAuthToast(`🎉 Welcome ${name}! Your 7-day free trial is now active.`, 'success');
 
-                    // Global event
                     window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
                         detail: { user: currentUser, profile: currentProfile }
                     }));
+
+                    // 2. Non-blocking background CRM lead sync + n8n webhook + agency alert
+                    Promise.resolve().then(async () => {
+                        try {
+                            const trialLead = {
+                                name,
+                                email,
+                                phone,
+                                service: '7-Day Free Trial Sign-up',
+                                message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
+                                source_page: window.location.pathname.split('/').pop() || 'index.html',
+                                status: 'new'
+                            };
+                            await client.from('leads_inquiries').insert([trialLead]);
+                        } catch (_) {}
+                        try {
+                            if (window.FC_LEADS && typeof window.FC_LEADS.triggerN8nWebhook === 'function') {
+                                window.FC_LEADS.triggerN8nWebhook({
+                                    name,
+                                    email,
+                                    phone,
+                                    service: '7-Day Free Trial Registration',
+                                    message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
+                                    source_page: window.location.pathname
+                                });
+                            }
+                        } catch (_) {}
+                        try {
+                            sessionStorage.removeItem('fc_login_alert_sent_' + userObj.id);
+                            sessionStorage.removeItem('fc_login_alert_sent_' + userObj.email);
+                            notifyAgencyOfLogin(userObj, 'TRIAL_SIGNUP');
+                        } catch (_) {}
+                    });
 
                 } catch (err) {
                     console.error('[Trial Sign-up Error]:', err);
@@ -3100,8 +3089,8 @@
                             full_name: backendUser?.full_name || resolvedEmail.split('@')[0],
                             phone: backendUser?.phone || backendUser?.whatsapp_support || '',
                             role: backendUser?.role || 'client',
-                            trial_active: true,
-                            trial_days_left: 14
+                            trial_active: backendUser?.trial_active !== false,
+                            trial_days_left: backendUser?.trial_days_left != null ? backendUser.trial_days_left : 7
                         },
                         app_metadata: { provider: 'Flying Cheetah Backend Auth' }
                     };
@@ -3110,7 +3099,6 @@
                         window.FC_AUTH_CORE.setUser(currentUser);
                     }
 
-                    await loadUserProfile(currentUser);
                     if (backendUser) {
                         currentProfile = { ...(currentProfile || {}), ...backendUser };
                         if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setProfile === 'function') {
@@ -3119,6 +3107,8 @@
                         if (backendUser.business_name || backendUser.pickup_address || backendUser.gstin_udyam || backendUser.merchant_upi_id) {
                             localStorage.setItem('fc_merchant_profile', JSON.stringify({ ...backendUser, _saved: true }));
                         }
+                    } else {
+                        await loadUserProfile(currentUser);
                     }
                     localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                     if (currentProfile) {
@@ -3134,6 +3124,9 @@
                     closeAuthModal();
                     const userName = currentProfile?.full_name || currentUser?.user_metadata?.full_name || resolvedEmail.split('@')[0];
                     showAuthToast(`👋 Welcome back, ${userName}!`);
+
+                    // Refresh extended profile metadata asynchronously in background
+                    loadUserProfile(currentUser).catch(() => {});
                 } catch (err) {
                     console.error('[Sign In Error]:', err);
                     const msg = err.message || 'Sign in failed. Check your password or click Continue with Google.';
@@ -3719,15 +3712,9 @@
             return false;
         }
 
-        // Allow official agency admins and Google/OAuth users on Instagram Automation Hub to proceed smoothly without blocking modal
+        // Allow official agency admins to bypass
         const adminEmails = (window.FC_BACKEND?.getConfig()?.ADMIN_EMAILS || []).map(e => (e || '').toLowerCase());
         if (currentUser.email && adminEmails.includes(currentUser.email.toLowerCase())) {
-            closeMandatoryPhoneModal();
-            return false;
-        }
-        const path = (window.location?.pathname || '').toLowerCase();
-        const provider = (currentUser?.app_metadata?.provider || '').toLowerCase();
-        if (provider === 'google' || path.includes('instagram-automation') || path.includes('instagram-studio') || sessionStorage.getItem('fc_phone_prompt_skipped') === '1') {
             closeMandatoryPhoneModal();
             return false;
         }
@@ -3753,7 +3740,6 @@
     }
 
     // Exchange a verified Supabase OAuth/Password access_token for a signed backend JWT (fc_backend_token)
-    // Retries automatically so Render cold-wake or brief network latency never breaks Google Sign-In.
     async function exchangeSupabaseForBackendToken(sbAccessToken, maxAttempts = 3) {
         if (!sbAccessToken || typeof fetch !== 'function') return null;
         const apiBase = getApiBase();
@@ -3798,14 +3784,151 @@
         return { success: false, error: 'Unverified email authentication is disabled.' };
     }
 
-    // 4. SIGN IN WITH GOOGLE (OFFICIAL SUPABASE PKCE OAUTH)
+    const DEFAULT_GOOGLE_CLIENT_ID = '327094732143-91fk2tqsa84evqertqabv1r0v93g2ris.apps.googleusercontent.com';
+    let gisScriptPromise = null;
+
+    function preloadGoogleIdentityServices() {
+        if (typeof window === 'undefined' || typeof document === 'undefined' || !document.head) {
+            return Promise.resolve(false);
+        }
+        if (window.FC_BACKEND && typeof window.FC_BACKEND.isMockMode === 'function' && window.FC_BACKEND.isMockMode()) {
+            return Promise.resolve(false);
+        }
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+            return Promise.resolve(true);
+        }
+        if (gisScriptPromise) return gisScriptPromise;
+
+        gisScriptPromise = new Promise((resolve) => {
+            const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+            if (existing) {
+                let checks = 0;
+                const iv = setInterval(() => {
+                    checks++;
+                    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+                        clearInterval(iv);
+                        resolve(true);
+                    } else if (checks > 25) {
+                        clearInterval(iv);
+                        resolve(false);
+                    }
+                }, 100);
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://accounts.google.com/gsi/client';
+            script.async = true;
+            script.defer = true;
+            script.onload = () => resolve(Boolean(window.google && window.google.accounts && window.google.accounts.oauth2));
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+        return gisScriptPromise;
+    }
+
+    async function finalizeDirectGoogleToken(googleAccessToken) {
+        const apiBase = getApiBase();
+        const resp = await fetch(`${apiBase}/api/v1/auth/google-callback`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${googleAccessToken}`
+            },
+            body: JSON.stringify({ access_token: googleAccessToken })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.access_token || !data.user) {
+            throw new Error(data.detail || data.error || 'Could not verify Google account with backend.');
+        }
+
+        localStorage.setItem('fc_backend_token', data.access_token);
+        const u = data.user;
+        currentUser = {
+            id: u.id,
+            email: u.email,
+            user_metadata: {
+                full_name: u.full_name || u.email.split('@')[0],
+                avatar_url: u.avatar_url || '',
+                phone: u.phone || u.whatsapp_support || '',
+                role: u.role || 'client',
+                trial_active: u.trial_active !== false,
+                trial_days_left: u.trial_days_left != null ? u.trial_days_left : 7
+            },
+            app_metadata: { provider: 'Google OAuth 2.0 (GIS Direct)' }
+        };
+        currentProfile = { ...u };
+        localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
+        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+        if (u.business_name || u.pickup_address || u.gstin_udyam || u.merchant_upi_id) {
+            localStorage.setItem('fc_merchant_profile', JSON.stringify({ ...u, _saved: true }));
+        }
+
+        syncNavbarUI();
+        closeAuthModal();
+        const displayName = currentProfile.full_name || currentUser.email;
+        showAuthToast(`👋 Welcome, ${displayName}! Signed in with Google.`, 'success');
+        notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
+
+        window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
+            detail: { user: currentUser, profile: currentProfile }
+        }));
+        checkMandatoryPhoneRequirement();
+    }
+
+    // 4. SIGN IN WITH GOOGLE (DIRECT GOOGLE IDENTITY SERVICES POPUP -> BACKEND VERIFIED JWT, WITH SUPABASE FALLBACK)
     async function signInWithGoogle(context = 'signin') {
         try {
+            const isMock = window.FC_BACKEND && typeof window.FC_BACKEND.isMockMode === 'function' && window.FC_BACKEND.isMockMode();
+            const googleClientId = (window.FC_BACKEND && window.FC_BACKEND.getConfig && window.FC_BACKEND.getConfig().GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID;
+
+            // Primary path in live browser: Official Google Identity Services OAuth2 Popup (requires ZERO Supabase client secret!)
+            if (!isMock && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.initTokenClient === 'function') {
+                const tokenClient = window.google.accounts.oauth2.initTokenClient({
+                    client_id: googleClientId,
+                    scope: 'openid email profile',
+                    prompt: 'select_account',
+                    callback: async (tokenResponse) => {
+                        if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
+                            const errMsg = (tokenResponse && (tokenResponse.error_description || tokenResponse.error)) || 'Google authentication was cancelled.';
+                            showAuthToast(`${errMsg} You can also register or sign in with Email & Password below.`, 'notice');
+                            openAuthModal(context === 'trial' ? 'trial' : 'signin');
+                            return;
+                        }
+                        try {
+                            showAuthToast('🔐 Verifying your Google account…', 'info');
+                            await finalizeDirectGoogleToken(tokenResponse.access_token);
+                        } catch (verErr) {
+                            console.warn('[GIS Backend Verification Error]:', verErr);
+                            showAuthToast(verErr.message || 'Google verification failed. Please use Email & Password.', 'notice');
+                            openAuthModal(context === 'trial' ? 'trial' : 'signin');
+                        }
+                    },
+                    error_callback: (gisErr) => {
+                        const errType = (gisErr && gisErr.type) || '';
+                        if (errType === 'popup_closed') {
+                            showAuthToast('Google sign-in window was closed. Click Continue with Google anytime or use Email & Password.', 'notice');
+                            return;
+                        }
+                        console.warn('[GIS Popup Notice]:', gisErr);
+                        showAuthToast('Google popup was blocked by the browser. Allow popups or use instant Email & Password below.', 'notice');
+                        openAuthModal(context === 'trial' ? 'trial' : 'signin');
+                    }
+                });
+                tokenClient.requestAccessToken({ prompt: 'select_account' });
+                return;
+            }
+
+            // Secondary path: if GIS script is still loading in live browser, wait briefly
+            if (!isMock && typeof document !== 'undefined' && document.head) {
+                const loaded = await preloadGoogleIdentityServices();
+                if (loaded && window.google && window.google.accounts && window.google.accounts.oauth2) {
+                    return signInWithGoogle(context);
+                }
+            }
+
+            // Fallback path (Mock mode / offline / Supabase OAuth PKCE)
             const cleanPath = window.location.pathname === '/404.html' ? '/index.html' : window.location.pathname;
             const redirectUrl = window.location.origin + cleanPath;
-            try {
-                sessionStorage.setItem('fc_oauth_return_to', window.location.href);
-            } catch (_) {}
             console.log('[Auth] Initiating Google Sign-In with redirect to:', redirectUrl);
 
             const { data, error } = await client.auth.signInWithOAuth({
@@ -3813,15 +3936,14 @@
                 options: {
                     redirectTo: redirectUrl,
                     queryParams: {
-                        prompt: 'select_account',
-                        access_type: 'offline'
+                        prompt: 'select_account'
                     }
                 }
             });
 
             if (error) {
                 console.warn('[Google OAuth Notice]:', error.message);
-                showAuthToast('Google Sign-In error: ' + (error.message || 'Please check popup/redirect permissions or use Email & Password.'), 'notice');
+                showAuthToast('Google Sign-In could not be started. Please sign in with your email and password.', 'notice');
                 openAuthModal('signin');
             }
         } catch (err) {
@@ -3888,7 +4010,7 @@
                     avatar_url: user.user_metadata?.avatar_url || '',
                     role: isAdm ? 'admin' : 'client',
                     trial_active: true,
-                    trial_days_left: 14
+                    trial_days_left: 7
                 };
             }
 
@@ -3984,7 +4106,7 @@
                                             <i class="fa-solid fa-sparkles text-emerald-500"></i>
                                             <span>7-Day Free Trial Active</span>
                                         </div>
-                                        <div class="text-[9px] text-emerald-600 mt-0.5">7 days left • Full AI suite enabled</div>
+                                        <div class="text-[9px] text-emerald-600 mt-0.5">${currentProfile?.trial_days_left ?? 7} days left • Full AI suite enabled</div>
                                     </div>
                                 `}
                             </div>
@@ -4061,7 +4183,7 @@
                                    text === 'start free' || 
                                    text === 'start free trial' || 
                                    text === 'claim free trial' ||
-                                   text === 'claim 7-day free trial' ||
+                                   text === 'claim 14-day free trial' ||
                                    text === 'claim 14-day free pilot' ||
                                    text === 'start free pilot' ||
                                    text === 'start store build' ||
@@ -4182,11 +4304,10 @@
 
         // Handle error parameters returned from provider
         if (err || errDesc) {
-            const readableErr = (errDesc || err || '').replace(/\+/g, ' ');
-            console.warn('[Auth OAuth Callback Error]:', err, readableErr);
+            console.warn('[Auth OAuth Callback Error]:', err, errDesc);
             window.history.replaceState({}, document.title, window.location.pathname);
             setTimeout(() => {
-                showAuthToast('Google sign-in error: ' + (readableErr || 'Please try again or use Email & Password.'), 'notice');
+                showAuthToast('Google sign-in was cancelled or could not be completed. Please try again or use Email & Password.', 'notice');
                 openAuthModal('signin');
             }, 250);
             return;
@@ -4224,10 +4345,10 @@
 
                 if (user) {
                     currentUser = user;
-                    await loadUserProfile(currentUser);
                     if (session?.access_token) {
                         await exchangeSupabaseForBackendToken(session.access_token);
                     }
+                    await loadUserProfile(currentUser);
                     localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                     if (currentProfile) {
                         localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
@@ -4238,23 +4359,10 @@
                     notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
 
                     window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
-                        detail: { user: currentUser, profile: currentProfile, token: localStorage.getItem('fc_backend_token') }
+                        detail: { user: currentUser, profile: currentProfile }
                     }));
 
                     checkMandatoryPhoneRequirement();
-
-                    // Return user to the exact page they started Google login from (e.g. /instagram-automation)
-                    try {
-                        const returnTo = sessionStorage.getItem('fc_oauth_return_to');
-                        sessionStorage.removeItem('fc_oauth_return_to');
-                        if (returnTo && returnTo.startsWith(window.location.origin)) {
-                            const targetPath = new URL(returnTo).pathname;
-                            if (targetPath && targetPath !== window.location.pathname) {
-                                window.location.replace(returnTo);
-                                return;
-                            }
-                        }
-                    } catch (_) {}
                 } else {
                     showAuthToast('Google session could not be finalized. Please click Continue with Google again.', 'notice');
                     openAuthModal('signin');
@@ -4270,67 +4378,34 @@
             return;
         }
 
-        // Implicit Flow: access_token in URL hash (properly awaited — zero race condition!)
+        // Implicit Flow: access_token in URL hash
         if (hasHashToken) {
             console.log('[Auth Hash] Processing access_token in URL hash...');
-            try {
-                let session = null;
-                for (let attempt = 0; attempt < 6; attempt++) {
-                    const { data } = await client.auth.getSession();
-                    if (data?.session?.user) {
-                        session = data.session;
-                        break;
+            setTimeout(async () => {
+                const { data } = await client.auth.getSession();
+                if (data?.session?.user) {
+                    currentUser = data.session.user;
+                    if (data.session.access_token) {
+                        await exchangeSupabaseForBackendToken(data.session.access_token);
                     }
-                    await new Promise((r) => setTimeout(r, 200));
+                    await loadUserProfile(currentUser);
+                    localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
+                    if (currentProfile) {
+                        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                    }
+                    syncNavbarUI();
+                    const displayName = currentProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.email;
+                    showAuthToast(`👋 Welcome back, ${displayName}!`);
+                    notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
+
+                    window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
+                        detail: { user: currentUser, profile: currentProfile }
+                    }));
+
+                    checkMandatoryPhoneRequirement();
                 }
-                const hashAccessToken = hashParams.get('access_token');
-                const effectiveToken = session?.access_token || hashAccessToken;
-                if (effectiveToken) {
-                    const exData = await exchangeSupabaseForBackendToken(effectiveToken);
-                    if (session?.user) {
-                        currentUser = session.user;
-                        await loadUserProfile(currentUser);
-                        if (exData?.user) {
-                            currentProfile = { ...(currentProfile || {}), ...exData.user };
-                        }
-                    } else if (exData?.user) {
-                        currentUser = {
-                            id: exData.user.id,
-                            email: exData.user.email,
-                            user_metadata: { full_name: exData.user.full_name, avatar_url: exData.user.avatar_url },
-                            app_metadata: { provider: 'google' }
-                        };
-                        currentProfile = exData.user;
-                    }
-                    if (currentUser) {
-                        localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
-                        if (currentProfile) {
-                            localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
-                        }
-                        syncNavbarUI();
-                        const displayName = currentProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.email;
-                        showAuthToast(`👋 Welcome back, ${displayName}!`);
-                        notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
-                        window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
-                            detail: { user: currentUser, profile: currentProfile, token: localStorage.getItem('fc_backend_token') }
-                        }));
-                        checkMandatoryPhoneRequirement();
-                        try {
-                            const returnTo = sessionStorage.getItem('fc_oauth_return_to');
-                            sessionStorage.removeItem('fc_oauth_return_to');
-                            if (returnTo && returnTo.startsWith(window.location.origin)) {
-                                const targetPath = new URL(returnTo).pathname;
-                                if (targetPath && targetPath !== window.location.pathname) {
-                                    window.location.replace(returnTo);
-                                    return;
-                                }
-                            }
-                        } catch (_) {}
-                    }
-                }
-            } finally {
                 window.history.replaceState({}, document.title, window.location.pathname);
-            }
+            }, 350);
         }
     }
 
@@ -4343,6 +4418,7 @@
         if (typeof document !== 'undefined' && document.body && typeof document.body.insertAdjacentHTML === 'function') {
             injectAuthModal();
         }
+        preloadGoogleIdentityServices();
         setupTrialClickInterceptors();
 
         // Restore saved session immediately before any async network call
@@ -4388,18 +4464,15 @@
             const { data } = await client.auth.getSession();
             if (data?.session?.user) {
                 currentUser = data.session.user;
-                    await loadUserProfile(currentUser);
-                    if (data.session.access_token && !localStorage.getItem('fc_backend_token')) {
-                        await exchangeSupabaseForBackendToken(data.session.access_token);
-                    }
-                    localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
-                    if (currentProfile) {
-                        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
-                    }
-                    syncNavbarUI();
-                    window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
-                        detail: { user: currentUser, profile: currentProfile, token: localStorage.getItem('fc_backend_token') }
-                    }));
+                if (data.session.access_token && !localStorage.getItem('fc_backend_token')) {
+                    await exchangeSupabaseForBackendToken(data.session.access_token);
+                }
+                await loadUserProfile(currentUser);
+                localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
+                if (currentProfile) {
+                    localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+                }
+                syncNavbarUI();
             }
         } catch (e) {}
 
@@ -4443,10 +4516,10 @@
                 }
             } else {
                 currentUser = session.user;
-                await loadUserProfile(currentUser);
                 if (session.access_token && !localStorage.getItem('fc_backend_token')) {
                     await exchangeSupabaseForBackendToken(session.access_token);
                 }
+                await loadUserProfile(currentUser);
                 localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                 if (currentProfile) {
                     localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
@@ -4535,7 +4608,6 @@
         setupTrialClickInterceptors,
         notifyAgencyOfLogin,
         handleOAuthCallback,
-        exchangeSupabaseForBackendToken,
         showAuthToast,
         getApiBase
     };

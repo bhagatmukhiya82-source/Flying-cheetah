@@ -61,12 +61,20 @@
 }
     </script>
     <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         @keyframes fcTabFade {
             from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
         .fc-tab-fade { animation: fcTabFade 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+        .fc-tabular { font-variant-numeric: tabular-nums; }
+        @media (prefers-reduced-motion: reduce) {
+            .fc-tab-fade, .card-anim, .animate-ping, .animate-pulse {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
     </style>
 </head>
 <body class="bg-white text-slate-900 font-sans antialiased selection:bg-pink-100 selection:text-pink-700">
@@ -438,22 +446,22 @@
                         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                             <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
                                 <div class="text-[11px] font-bold text-slate-500 uppercase">Active Automations</div>
-                                <div id="igKpiActiveRules" class="text-2xl font-black text-pink-700 font-mono mt-1">0</div>
+                                <div id="igKpiActiveRules" class="text-2xl font-black text-pink-700 font-mono fc-tabular mt-1">0</div>
                                 <div class="text-[11px] text-emerald-700 font-semibold mt-0.5">● 24/7 Cloud Running</div>
                             </div>
                             <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
                                 <div class="text-[11px] font-bold text-slate-500 uppercase">Total DM Triggers</div>
-                                <div id="igKpiTotalTriggers" class="text-2xl font-black text-bikDark font-mono mt-1">0</div>
+                                <div id="igKpiTotalTriggers" class="text-2xl font-black text-bikDark font-mono fc-tabular mt-1">0</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">Reel, Story &amp; Direct DM</div>
                             </div>
                             <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
                                 <div class="text-[11px] font-bold text-slate-500 uppercase">Unique Contacts</div>
-                                <div id="igKpiContacts" class="text-2xl font-black text-purple-700 font-mono mt-1">0</div>
+                                <div id="igKpiContacts" class="text-2xl font-black text-purple-700 font-mono fc-tabular mt-1">0</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">₹0 per-contact fees</div>
                             </div>
                             <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
                                 <div class="text-[11px] font-bold text-slate-500 uppercase">Avg Reply Speed</div>
-                                <div id="igKpiLatency" class="text-2xl font-black text-emerald-700 font-mono mt-1">&lt; 1.4s</div>
+                                <div id="igKpiLatency" class="text-2xl font-black text-emerald-700 font-mono fc-tabular mt-1">&lt; 1.4s</div>
                                 <div class="text-[11px] text-slate-500 mt-0.5">Human 2-bubble cadence</div>
                             </div>
                         </div>
@@ -487,6 +495,13 @@
 
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                             <form id="igDashRuleForm" class="lg:col-span-7 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4 text-xs">
+                                <div id="igRuleEditBanner" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-amber-900">
+                                    <div class="font-bold flex items-center gap-1.5">
+                                        <i class="fa-solid fa-pen-to-square text-amber-700" aria-hidden="true"></i>
+                                        <span>Editing Rule: <strong id="igRuleEditBannerName">-</strong></span>
+                                    </div>
+                                    <button type="button" id="btnCancelEditIgRule" class="px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-[11px] hover:bg-amber-100 transition cursor-pointer">Cancel Edit</button>
+                                </div>
                                 <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
                                     <h3 class="text-sm font-extrabold text-bikDark">Step 2: Trigger Keywords, 2-Bubble DM &amp; UPI Link</h3>
                                     <span class="text-[10px] font-mono text-emerald-700 font-bold">Meta Graph API v21.0</span>
@@ -614,27 +629,81 @@
                     <!-- TAB 3: ACTIVE AUTOMATIONS & INSTANT LIVE TESTER -->
                     <div id="igStudioPanel_rules" class="hidden space-y-4">
                         <div class="rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
-                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                                 <div>
-                                    <h3 class="text-base font-extrabold text-bikDark">Your Active Automation Rules (<span id="igDashRulesCount">0</span>)</h3>
-                                    <p class="text-xs text-slate-500">Toggle ON/OFF anytime or click <strong>Test Live</strong> to fire straight through Render FastAPI + 24/7 Cloud n8n.</p>
+                                    <h3 class="text-base font-extrabold text-bikDark">Your Active Automation Rules (<span id="igDashRulesCount" class="fc-tabular">0</span>)</h3>
+                                    <p class="text-xs text-slate-500">Edit copy, toggle ON/OFF anytime, or click <strong>Test Live</strong> to fire straight through Render FastAPI + 24/7 Cloud n8n.</p>
                                 </div>
                                 <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.switchTab('builder')" class="px-4 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white text-xs font-bold transition cursor-pointer">
                                     + New Automation
                                 </button>
                             </div>
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <div class="relative flex-1 max-w-md">
+                                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs" aria-hidden="true"></i>
+                                    <input type="search" id="igRulesSearchInput" aria-label="Search automation rules" autocomplete="off" placeholder="Search rules by name or keyword…" class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 focus:ring-2 focus:ring-pink-500 outline-none">
+                                </div>
+                                <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                                    <button type="button" data-rule-filter="all" class="px-3 py-1.5 rounded-lg bg-pink-700 text-white transition cursor-pointer">All</button>
+                                    <button type="button" data-rule-filter="active" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-pink-50 text-slate-700 transition cursor-pointer">Live ON</button>
+                                    <button type="button" data-rule-filter="paused" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-pink-50 text-slate-700 transition cursor-pointer">Paused</button>
+                                </div>
+                            </div>
                             <div id="igDashRulesList" class="space-y-3"></div>
                         </div>
                     </div>
 
-                    <!-- TAB 4: LIVE EXECUTION LOGS & 24/7 CLOUD ENGINE STATUS -->
-                    <div id="igStudioPanel_logs" class="hidden space-y-4">
+                    <!-- TAB 4: LIVE EXECUTION LOGS & 24/7 CLOUD N8N COMMAND CENTER -->
+                    <div id="igStudioPanel_logs" class="hidden space-y-6">
+                        <!-- Live 24/7 Cloud n8n Workflows & 1-Click E2E Tester -->
+                        <div class="rounded-3xl border border-pink-200 bg-gradient-to-br from-white via-pink-50/30 to-purple-50/30 p-6 shadow-md space-y-4">
+                            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-pink-100 pb-3.5">
+                                <div>
+                                    <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black uppercase tracking-wider mb-1">
+                                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                        <span>4 Active Workflows on 24/7 Cloud n8n + Supabase Mumbai</span>
+                                    </div>
+                                    <h3 class="text-base font-extrabold text-bikDark">Official Instagram &amp; Website Cloud n8n Command Center</h3>
+                                    <p class="text-xs text-slate-600">Test your live 31-node Official IG Concierge and 18-node Website Conversion Engine in 1 click—every run syncs live to Supabase Mumbai CRM.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-2 text-[11px]">
+                                    <button type="button" data-copy-webhook="https://flying-cheetah-production.up.railway.app/webhook/fc-official-ig" class="px-3 py-2 rounded-xl bg-white hover:bg-pink-50 border border-pink-200 text-pink-800 font-bold transition cursor-pointer">
+                                        <i class="fa-regular fa-copy mr-1" aria-hidden="true"></i>Copy Official IG Webhook
+                                    </button>
+                                    <button type="button" data-copy-webhook="https://flying-cheetah-production.up.railway.app/webhook/fc-website-inbound" class="px-3 py-2 rounded-xl bg-white hover:bg-purple-50 border border-purple-200 text-purple-800 font-bold transition cursor-pointer">
+                                        <i class="fa-regular fa-copy mr-1" aria-hidden="true"></i>Copy Website Webhook
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                <button type="button" data-n8n-test-target="official_ig" data-n8n-test-scenario="reel_comment" class="p-3 rounded-2xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-400 text-left transition shadow-xs cursor-pointer space-y-1">
+                                    <div class="text-[10px] font-black uppercase text-pink-700">1. Official IG Reel Comment</div>
+                                    <div class="text-xs font-bold text-bikDark">Comment ➔ Public Reply + Website DM</div>
+                                </button>
+                                <button type="button" data-n8n-test-target="official_ig" data-n8n-test-scenario="story_mention" class="p-3 rounded-2xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-400 text-left transition shadow-xs cursor-pointer space-y-1">
+                                    <div class="text-[10px] font-black uppercase text-purple-700">2. Official IG Story @Mention</div>
+                                    <div class="text-xs font-bold text-bikDark">Story Tag ➔ VIP Thank-You + Trial</div>
+                                </button>
+                                <button type="button" data-n8n-test-target="official_ig" data-n8n-test-scenario="direct_dm" class="p-3 rounded-2xl bg-white hover:bg-pink-50 border border-slate-200 hover:border-pink-400 text-left transition shadow-xs cursor-pointer space-y-1">
+                                    <div class="text-[10px] font-black uppercase text-orange-700">3. Official IG Direct DM</div>
+                                    <div class="text-xs font-bold text-bikDark">&ldquo;Price?&rdquo; ➔ Normal ₹499 &amp; Pro ₹1,499</div>
+                                </button>
+                                <button type="button" data-n8n-test-target="website_inbound" data-n8n-test-scenario="trial_signup" class="p-3 rounded-2xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-400 text-left transition shadow-xs cursor-pointer space-y-1">
+                                    <div class="text-[10px] font-black uppercase text-emerald-700">4. Official Website Engine</div>
+                                    <div class="text-xs font-bold text-bikDark">7-Day Trial Lead ➔ Supabase CRM</div>
+                                </button>
+                            </div>
+
+                            <div id="igCloudN8nTestResult" class="hidden p-4 rounded-2xl bg-slate-900 text-slate-100 text-xs font-mono space-y-2 overflow-x-auto"></div>
+                        </div>
+
                         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                             <div class="lg:col-span-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-md space-y-4">
                                 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                                     <h3 class="text-base font-extrabold text-bikDark">Live Webhook Execution Logs</h3>
                                     <button type="button" onclick="window.FC_IG_DASHBOARD && window.FC_IG_DASHBOARD.refresh()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-pink-50 text-slate-700 hover:text-pink-700 text-xs font-bold cursor-pointer">
-                                        <i class="fa-solid fa-rotate mr-1"></i>Refresh Logs
+                                        <i class="fa-solid fa-rotate mr-1" aria-hidden="true"></i>Refresh Logs
                                     </button>
                                 </div>
                                 <div id="igDashLogsList" class="space-y-2.5 max-h-96 overflow-y-auto"></div>
@@ -647,7 +716,9 @@
                                 <div class="space-y-2 text-slate-700">
                                     <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Frontend Edge:</span><strong class="text-emerald-700">Vercel Live</strong></div>
                                     <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>FastAPI Engine:</span><strong class="text-emerald-700">Render 24/7</strong></div>
-                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Cloud n8n Bot:</span><strong class="font-mono text-pink-700">wk3p4St9Ex16FgJt</strong></div>
+                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Official IG n8n:</span><strong class="font-mono text-pink-700">whfJLujJg5FVh75m</strong></div>
+                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Website n8n:</span><strong class="font-mono text-purple-700">QX8hI5VksdBf5aKT</strong></div>
+                                    <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Customer IG n8n:</span><strong class="font-mono text-orange-700">wk3p4St9Ex16FgJt</strong></div>
                                     <div class="flex justify-between py-1.5 border-b border-emerald-100"><span>Database CRM:</span><strong class="font-mono">Supabase Mumbai</strong></div>
                                     <div class="flex justify-between py-1.5"><span>Meta API Version:</span><strong class="font-mono">Graph v21.0</strong></div>
                                 </div>
@@ -1681,11 +1752,11 @@
 
     <!-- Supabase & Flying Cheetah Backend Architecture SDK -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/supabase-client.js?v=20270101"></script>
-    <script src="js/auth.js?v=20270101"></script>
-    <script src="js/leads.js?v=20270101"></script>
-    <script src="js/fc-widgets.js?v=20270101"></script>
-    <script src="js/instagram-dashboard.js?v=20270101"></script>
+    <script src="js/supabase-client.js?v=20270102"></script>
+    <script src="js/auth.js?v=20270102"></script>
+    <script src="js/leads.js?v=20270102"></script>
+    <script src="js/fc-widgets.js?v=20270102"></script>
+    <script src="js/instagram-dashboard.js?v=20270102"></script>
 
     <script>
         // Accessible Header Dropdowns (Home & Products)

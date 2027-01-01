@@ -215,9 +215,149 @@
         return { success: false, error: 'Unverified email authentication is disabled.' };
     }
 
-    // 4. SIGN IN WITH GOOGLE (OFFICIAL SUPABASE PKCE OAUTH)
+    const DEFAULT_GOOGLE_CLIENT_ID = '327094732143-91fk2tqsa84evqertqabv1r0v93g2ris.apps.googleusercontent.com';
+    let gisScriptPromise = null;
+
+    function preloadGoogleIdentityServices() {
+        if (typeof window === 'undefined' || typeof document === 'undefined' || !document.head) {
+            return Promise.resolve(false);
+        }
+        if (window.FC_BACKEND && typeof window.FC_BACKEND.isMockMode === 'function' && window.FC_BACKEND.isMockMode()) {
+            return Promise.resolve(false);
+        }
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+            return Promise.resolve(true);
+        }
+        if (gisScriptPromise) return gisScriptPromise;
+
+        gisScriptPromise = new Promise((resolve) => {
+            const existing = document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+            if (existing) {
+                let checks = 0;
+                const iv = setInterval(() => {
+                    checks++;
+                    if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+                        clearInterval(iv);
+                        resolve(true);
+                    } else if (checks > 25) {
+                        clearInterval(iv);
+                        resolve(false);
+                    }
+                }, 100);
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = 'https://accounts.google.com/gsi/client';
+            script.async = true;
+            script.defer = true;
+            script.onload = () => resolve(Boolean(window.google && window.google.accounts && window.google.accounts.oauth2));
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+        return gisScriptPromise;
+    }
+
+    async function finalizeDirectGoogleToken(googleAccessToken) {
+        const apiBase = getApiBase();
+        const resp = await fetch(`${apiBase}/api/v1/auth/google-callback`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${googleAccessToken}`
+            },
+            body: JSON.stringify({ access_token: googleAccessToken })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.access_token || !data.user) {
+            throw new Error(data.detail || data.error || 'Could not verify Google account with backend.');
+        }
+
+        localStorage.setItem('fc_backend_token', data.access_token);
+        const u = data.user;
+        currentUser = {
+            id: u.id,
+            email: u.email,
+            user_metadata: {
+                full_name: u.full_name || u.email.split('@')[0],
+                avatar_url: u.avatar_url || '',
+                phone: u.phone || u.whatsapp_support || '',
+                role: u.role || 'client',
+                trial_active: u.trial_active !== false,
+                trial_days_left: u.trial_days_left != null ? u.trial_days_left : 7
+            },
+            app_metadata: { provider: 'Google OAuth 2.0 (GIS Direct)' }
+        };
+        currentProfile = { ...u };
+        localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
+        localStorage.setItem('fc_session_profile', JSON.stringify(currentProfile));
+        if (u.business_name || u.pickup_address || u.gstin_udyam || u.merchant_upi_id) {
+            localStorage.setItem('fc_merchant_profile', JSON.stringify({ ...u, _saved: true }));
+        }
+
+        syncNavbarUI();
+        closeAuthModal();
+        const displayName = currentProfile.full_name || currentUser.email;
+        showAuthToast(`👋 Welcome, ${displayName}! Signed in with Google.`, 'success');
+        notifyAgencyOfLogin(currentUser, 'GOOGLE_SIGNIN');
+
+        window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
+            detail: { user: currentUser, profile: currentProfile }
+        }));
+        checkMandatoryPhoneRequirement();
+    }
+
+    // 4. SIGN IN WITH GOOGLE (DIRECT GOOGLE IDENTITY SERVICES POPUP -> BACKEND VERIFIED JWT, WITH SUPABASE FALLBACK)
     async function signInWithGoogle(context = 'signin') {
         try {
+            const isMock = window.FC_BACKEND && typeof window.FC_BACKEND.isMockMode === 'function' && window.FC_BACKEND.isMockMode();
+            const googleClientId = (window.FC_BACKEND && window.FC_BACKEND.getConfig && window.FC_BACKEND.getConfig().GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID;
+
+            // Primary path in live browser: Official Google Identity Services OAuth2 Popup (requires ZERO Supabase client secret!)
+            if (!isMock && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.initTokenClient === 'function') {
+                const tokenClient = window.google.accounts.oauth2.initTokenClient({
+                    client_id: googleClientId,
+                    scope: 'openid email profile',
+                    prompt: 'select_account',
+                    callback: async (tokenResponse) => {
+                        if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
+                            const errMsg = (tokenResponse && (tokenResponse.error_description || tokenResponse.error)) || 'Google authentication was cancelled.';
+                            showAuthToast(`${errMsg} You can also register or sign in with Email & Password below.`, 'notice');
+                            openAuthModal(context === 'trial' ? 'trial' : 'signin');
+                            return;
+                        }
+                        try {
+                            showAuthToast('🔐 Verifying your Google account…', 'info');
+                            await finalizeDirectGoogleToken(tokenResponse.access_token);
+                        } catch (verErr) {
+                            console.warn('[GIS Backend Verification Error]:', verErr);
+                            showAuthToast(verErr.message || 'Google verification failed. Please use Email & Password.', 'notice');
+                            openAuthModal(context === 'trial' ? 'trial' : 'signin');
+                        }
+                    },
+                    error_callback: (gisErr) => {
+                        const errType = (gisErr && gisErr.type) || '';
+                        if (errType === 'popup_closed') {
+                            showAuthToast('Google sign-in window was closed. Click Continue with Google anytime or use Email & Password.', 'notice');
+                            return;
+                        }
+                        console.warn('[GIS Popup Notice]:', gisErr);
+                        showAuthToast('Google popup was blocked by the browser. Allow popups or use instant Email & Password below.', 'notice');
+                        openAuthModal(context === 'trial' ? 'trial' : 'signin');
+                    }
+                });
+                tokenClient.requestAccessToken({ prompt: 'select_account' });
+                return;
+            }
+
+            // Secondary path: if GIS script is still loading in live browser, wait briefly
+            if (!isMock && typeof document !== 'undefined' && document.head) {
+                const loaded = await preloadGoogleIdentityServices();
+                if (loaded && window.google && window.google.accounts && window.google.accounts.oauth2) {
+                    return signInWithGoogle(context);
+                }
+            }
+
+            // Fallback path (Mock mode / offline / Supabase OAuth PKCE)
             const cleanPath = window.location.pathname === '/404.html' ? '/index.html' : window.location.pathname;
             const redirectUrl = window.location.origin + cleanPath;
             console.log('[Auth] Initiating Google Sign-In with redirect to:', redirectUrl);
@@ -301,7 +441,7 @@
                     avatar_url: user.user_metadata?.avatar_url || '',
                     role: isAdm ? 'admin' : 'client',
                     trial_active: true,
-                    trial_days_left: 14
+                    trial_days_left: 7
                 };
             }
 
@@ -395,9 +535,9 @@
                                     <div class="mt-2 p-2 rounded-xl bg-emerald-50 border border-emerald-100">
                                         <div class="text-[10px] font-black text-emerald-800 flex items-center gap-1">
                                             <i class="fa-solid fa-sparkles text-emerald-500"></i>
-                                            <span>14-Day Free Trial Active</span>
+                                            <span>7-Day Free Trial Active</span>
                                         </div>
-                                        <div class="text-[9px] text-emerald-600 mt-0.5">14 days left • Full AI suite enabled</div>
+                                        <div class="text-[9px] text-emerald-600 mt-0.5">${currentProfile?.trial_days_left ?? 7} days left • Full AI suite enabled</div>
                                     </div>
                                 `}
                             </div>
@@ -562,7 +702,7 @@
                         "WhatsApp / Phone": user.user_metadata?.phone || 'Not provided',
                         "Store URL": user.user_metadata?.store_url || 'Not provided',
                         "Authentication Method": method,
-                        "14-Day Free Trial": trialActive ? "Active ✓" : "Standard",
+                        "7-Day Free Trial": trialActive ? "Active ✓" : "Standard",
                         "Login Timestamp": timestamp + ' (IST)',
                         "Access Route": window.location.pathname
                     })
@@ -709,6 +849,7 @@
         if (typeof document !== 'undefined' && document.body && typeof document.body.insertAdjacentHTML === 'function') {
             injectAuthModal();
         }
+        preloadGoogleIdentityServices();
         setupTrialClickInterceptors();
 
         // Restore saved session immediately before any async network call

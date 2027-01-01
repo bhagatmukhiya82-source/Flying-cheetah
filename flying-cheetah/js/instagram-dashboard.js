@@ -26,6 +26,8 @@
         selectedMediaId: 'ALL',
         selectedMediaCaption: 'All Reels & Posts (Wildcard)',
         editingRuleId: null,
+        rulesSearchQuery: '',
+        rulesFilterStatus: 'all',
         checkoutPlanId: 'pro',
         checkoutOrder: null,
         loading: false,
@@ -240,8 +242,8 @@
                             '<i class="fa-solid fa-bolt"></i>' +
                             '<span>Instant Sandbox Connect</span>' +
                         '</button>' +
-                        '<button type="button" id="btnToggleMetaHelp" class="px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer" title="Seeing App in Development?">' +
-                            '<i class="fa-solid fa-circle-question"></i>' +
+                        '<button type="button" id="btnToggleMetaHelp" aria-label="Show Meta App in Development setup help" class="px-3.5 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold text-xs transition cursor-pointer" title="Seeing App in Development?">' +
+                            '<i class="fa-solid fa-circle-question" aria-hidden="true"></i>' +
                         '</button>' +
                     '</div>' +
                 '</div>' +
@@ -444,7 +446,25 @@
             return;
         }
 
-        list.innerHTML = state.rules.map(function (r) {
+        const q = (state.rulesSearchQuery || '').trim().toLowerCase();
+        const f = state.rulesFilterStatus || 'all';
+        const filteredRules = state.rules.filter(function (r) {
+            if (f === 'active' && !r.is_active) return false;
+            if (f === 'paused' && r.is_active) return false;
+            if (!q) return true;
+            const hay = [r.name, r.trigger_type, r.dm_bubble_1, (r.keywords || []).join(' ')].join(' ').toLowerCase();
+            return hay.includes(q);
+        });
+
+        if (!filteredRules.length) {
+            list.innerHTML =
+                '<div class="p-5 rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-center text-xs text-slate-500">' +
+                    'No rules match your current filter. Clear search or switch filter to <strong>All</strong>.' +
+                '</div>';
+            return;
+        }
+
+        list.innerHTML = filteredRules.map(function (r) {
             const kwHtml = r.match_any
                 ? '<span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 font-mono text-[10px] font-bold">ANY COMMENT</span>'
                 : (r.keywords || []).map(function (k) {
@@ -464,12 +484,13 @@
                         '</div>' +
                         '<div class="flex flex-wrap items-center gap-1.5">' + kwHtml + '</div>' +
                         '<div class="text-[11px] text-slate-600 truncate"><strong>DM:</strong> ' + esc(r.dm_bubble_1) + '</div>' +
-                        '<div class="text-[10px] text-slate-500 font-mono">Media: ' + esc(r.media_id || 'ALL') + ' • Triggered: <strong>' + Number(r.trigger_count || 0) + '×</strong></div>' +
+                        '<div class="text-[10px] text-slate-500 font-mono fc-tabular">Media: ' + esc(r.media_id || 'ALL') + ' • Triggered: <strong>' + Number(r.trigger_count || 0) + '×</strong></div>' +
                     '</div>' +
                     '<div class="flex flex-wrap items-center gap-2 shrink-0">' +
-                        '<button type="button" data-action="test" data-id="' + esc(r.id) + '" class="px-3 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-bolt mr-1"></i>Test Live</button>' +
+                        '<button type="button" data-action="test" data-id="' + esc(r.id) + '" class="px-3 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 border border-pink-200 text-pink-800 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-bolt mr-1" aria-hidden="true"></i>Test Live</button>' +
+                        '<button type="button" data-action="edit" data-id="' + esc(r.id) + '" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer"><i class="fa-solid fa-pen mr-1" aria-hidden="true"></i>Edit</button>' +
                         '<button type="button" data-action="toggle" data-id="' + esc(r.id) + '" data-active="' + (r.is_active ? '1' : '0') + '" class="px-3 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition ' + toggleCls + '">' + (r.is_active ? '● ON' : '○ OFF') + '</button>' +
-                        '<button type="button" data-action="delete" data-id="' + esc(r.id) + '" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-bold cursor-pointer" title="Delete rule"><i class="fa-solid fa-trash"></i></button>' +
+                        '<button type="button" data-action="delete" data-id="' + esc(r.id) + '" aria-label="Delete automation rule" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-[11px] font-bold cursor-pointer" title="Delete rule"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>' +
                     '</div>' +
                 '</div>'
             );
@@ -481,6 +502,8 @@
                 const id = btn.getAttribute('data-id');
                 if (action === 'toggle') {
                     handleToggleRule(id, btn.getAttribute('data-active') !== '1');
+                } else if (action === 'edit') {
+                    startEditRule(id);
                 } else if (action === 'delete') {
                     handleDeleteRule(id);
                 } else if (action === 'test') {
@@ -644,6 +667,49 @@
         }
     }
 
+    function startEditRule(ruleId) {
+        const rule = state.rules.find(function (r) { return r.id === ruleId; });
+        if (!rule) return;
+        state.editingRuleId = rule.id;
+        state.selectedMediaId = rule.media_id || 'ALL';
+        state.selectedMediaCaption = rule.media_caption || (rule.media_id === 'ALL' ? 'All Reels & Posts' : rule.media_id);
+
+        const setVal = function (id, val) { const el = document.getElementById(id); if (el) el.value = val; };
+        const setChk = function (id, val) { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
+
+        setVal('igRuleName', rule.name || '');
+        setVal('igRuleTriggerType', rule.trigger_type || 'reel_comment');
+        setVal('igRuleKeywords', (rule.keywords || []).map(function (k) { return String(k).toUpperCase(); }).join(', '));
+        setChk('igRuleMatchAny', Boolean(rule.match_any));
+        setChk('igRuleFollowGate', Boolean(rule.follow_gate_enabled));
+        setChk('igRulePublicReplyEnabled', Boolean(rule.public_reply_enabled));
+        setVal('igRulePublicReplyText', rule.public_reply_text || '');
+        setVal('igRuleBubble1', rule.dm_bubble_1 || '');
+        setVal('igRuleBubble2', rule.dm_bubble_2 || '');
+        setVal('igRuleCtaLabel', rule.cta_label || '1-Tap UPI Checkout');
+        setVal('igRuleCheckoutUrl', rule.checkout_url || 'https://flying-cheetah.vercel.app/store');
+
+        const banner = document.getElementById('igRuleEditBanner');
+        const bannerName = document.getElementById('igRuleEditBannerName');
+        const saveBtn = document.getElementById('btnSaveIgRule');
+        if (bannerName) bannerName.textContent = rule.name;
+        if (banner) banner.classList.remove('hidden');
+        if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>Update Automation Rule';
+
+        renderMediaPicker();
+        updatePreview();
+        switchStudioTab('builder');
+        toast('Editing "' + rule.name + '" — update any field and click Update Automation Rule.', 'info');
+    }
+
+    function cancelEditRule() {
+        state.editingRuleId = null;
+        const banner = document.getElementById('igRuleEditBanner');
+        const saveBtn = document.getElementById('btnSaveIgRule');
+        if (banner) banner.classList.add('hidden');
+        if (saveBtn) saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>Save &amp; Activate Automation Rule';
+    }
+
     async function handleCreateRule(ev) {
         ev.preventDefault();
         if (!state.token) {
@@ -681,41 +747,59 @@
             return;
         }
 
+        const isEditing = Boolean(state.editingRuleId);
         if (btn) {
             btn.disabled = true;
-            btn.textContent = 'Saving & Activating...';
+            btn.textContent = isEditing ? 'Updating Rule…' : 'Saving & Activating…';
         }
+        const rulePayload = {
+            name: name,
+            trigger_type: triggerType,
+            media_id: state.selectedMediaId || 'ALL',
+            media_caption: state.selectedMediaCaption,
+            keywords: keywords,
+            match_any: matchAny,
+            public_reply_enabled: pubEnabled,
+            public_reply_text: pubText || null,
+            follow_gate_enabled: followGate,
+            dm_bubble_1: bubble1,
+            dm_bubble_2: bubble2 || null,
+            cta_label: ctaLabel || null,
+            checkout_url: checkoutUrl || null,
+        };
         try {
-            const created = await apiFetch('/api/v1/instagram/rules', {
-                method: 'POST',
-                body: JSON.stringify({
-                    name: name,
-                    trigger_type: triggerType,
-                    media_id: state.selectedMediaId || 'ALL',
-                    media_caption: state.selectedMediaCaption,
-                    keywords: keywords,
-                    match_any: matchAny,
-                    public_reply_enabled: pubEnabled,
-                    public_reply_text: pubText || null,
-                    follow_gate_enabled: followGate,
-                    dm_bubble_1: bubble1,
-                    dm_bubble_2: bubble2 || null,
-                    cta_label: ctaLabel || null,
-                    checkout_url: checkoutUrl || null,
-                    is_active: true,
-                }),
-            });
-            state.rules.unshift(created);
-            renderRulesList();
-            renderOverviewKPIs();
-            switchStudioTab('rules');
-            toast('Rule "' + created.name + '" is now LIVE 24/7!', 'success');
+            if (isEditing) {
+                const editId = state.editingRuleId;
+                const updated = await apiFetch('/api/v1/instagram/rules/' + encodeURIComponent(editId), {
+                    method: 'PATCH',
+                    body: JSON.stringify(rulePayload),
+                });
+                state.rules = state.rules.map(function (r) { return r.id === editId ? updated : r; });
+                cancelEditRule();
+                renderRulesList();
+                renderOverviewKPIs();
+                switchStudioTab('rules');
+                toast('Rule "' + updated.name + '" updated & synced live!', 'success');
+            } else {
+                rulePayload.is_active = true;
+                const created = await apiFetch('/api/v1/instagram/rules', {
+                    method: 'POST',
+                    body: JSON.stringify(rulePayload),
+                });
+                state.rules.unshift(created);
+                renderRulesList();
+                renderOverviewKPIs();
+                switchStudioTab('rules');
+                toast('Rule "' + created.name + '" is now LIVE 24/7!', 'success');
+            }
         } catch (err) {
             toast('Could not save rule: ' + err.message, 'error');
         } finally {
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1.5"></i>Save &amp; Activate Automation Rule';
+                btn.innerHTML = state.editingRuleId
+                    ? '<i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>Update Automation Rule'
+                    : '<i class="fa-solid fa-floppy-disk mr-1.5" aria-hidden="true"></i>Save &amp; Activate Automation Rule';
             }
         }
     }
@@ -775,6 +859,54 @@
             switchStudioTab('logs');
         } catch (err) {
             toast('Webhook test failed: ' + err.message, 'error');
+        }
+    }
+
+    async function testLiveCloudN8n(target, scenario) {
+        if (!state.token) {
+            if (window.FC_AUTH && window.FC_AUTH.openAuthModal) window.FC_AUTH.openAuthModal('trial');
+            return;
+        }
+        const outBox = document.getElementById('igCloudN8nTestResult');
+        if (outBox) {
+            outBox.classList.remove('hidden');
+            outBox.textContent = '⚡ Firing live Cloud n8n (' + target + ' → ' + scenario + ') + syncing Supabase Mumbai CRM…';
+        }
+        try {
+            const res = await apiFetch('/api/v1/instagram/test-cloud-n8n', {
+                method: 'POST',
+                body: JSON.stringify({ target: target, scenario: scenario }),
+            });
+            const n8n = res.n8n_response || {};
+            const summaryLines = [
+                '✅ LIVE 24/7 CLOUD N8N EXECUTED (' + res.latency_ms + 'ms • ' + (n8n.supabase_crm_status || 'synced_live_supabase') + ')',
+                'Workflow: ' + (n8n.workflow || target),
+                'Intent / Badge: ' + (n8n.detected_intent || n8n.priority_badge || scenario),
+            ];
+            if (n8n.public_comment_reply) {
+                summaryLines.push('Public Reel Reply: "' + n8n.public_comment_reply + '"');
+            }
+            if (n8n.dm_bubble_1) {
+                summaryLines.push('DM Bubble 1: "' + n8n.dm_bubble_1 + '"');
+            }
+            if (n8n.dm_bubble_2) {
+                summaryLines.push('DM Bubble 2: "' + n8n.dm_bubble_2.replace(/\n/g, ' ') + '"');
+            }
+            if (n8n.auto_response) {
+                summaryLines.push('Website Auto-Response: "' + n8n.auto_response + '"');
+            }
+            if (outBox) {
+                outBox.innerHTML = summaryLines.map(function (line, i) {
+                    return '<div class="' + (i === 0 ? 'text-emerald-400 font-bold' : 'text-slate-200') + '">' + esc(line) + '</div>';
+                }).join('');
+            }
+            toast('Cloud n8n (' + scenario + ') executed in ' + res.latency_ms + 'ms & synced to Supabase Mumbai!', 'success');
+            await refreshWorkspaceData();
+        } catch (err) {
+            if (outBox) {
+                outBox.textContent = '❌ Cloud n8n test error: ' + err.message;
+            }
+            toast('Cloud n8n test error: ' + err.message, 'error');
         }
     }
 
@@ -1093,6 +1225,67 @@
                 }
             });
         }
+
+        const btnCancelEdit = document.getElementById('btnCancelEditIgRule');
+        if (btnCancelEdit && !btnCancelEdit.dataset.bound) {
+            btnCancelEdit.dataset.bound = '1';
+            btnCancelEdit.addEventListener('click', cancelEditRule);
+        }
+
+        const searchInput = document.getElementById('igRulesSearchInput');
+        if (searchInput && !searchInput.dataset.bound) {
+            searchInput.dataset.bound = '1';
+            searchInput.addEventListener('input', function () {
+                state.rulesSearchQuery = searchInput.value || '';
+                renderRulesList();
+            });
+        }
+
+        document.querySelectorAll('[data-rule-filter]').forEach(function (fBtn) {
+            if (!fBtn.dataset.bound) {
+                fBtn.dataset.bound = '1';
+                fBtn.addEventListener('click', function () {
+                    state.rulesFilterStatus = fBtn.getAttribute('data-rule-filter') || 'all';
+                    document.querySelectorAll('[data-rule-filter]').forEach(function (b) {
+                        const active = (b.getAttribute('data-rule-filter') || 'all') === state.rulesFilterStatus;
+                        b.className = active
+                            ? 'px-3 py-1.5 rounded-lg bg-pink-700 text-white transition cursor-pointer'
+                            : 'px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-pink-50 text-slate-700 transition cursor-pointer';
+                    });
+                    renderRulesList();
+                });
+            }
+        });
+
+        document.querySelectorAll('[data-copy-webhook]').forEach(function (cBtn) {
+            if (!cBtn.dataset.bound) {
+                cBtn.dataset.bound = '1';
+                cBtn.addEventListener('click', function () {
+                    const url = cBtn.getAttribute('data-copy-webhook');
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                        navigator.clipboard.writeText(url).then(function () {
+                            toast('Copied live Cloud n8n Webhook URL to clipboard!', 'success');
+                        }).catch(function () {
+                            toast('Webhook URL: ' + url, 'info');
+                        });
+                    } else {
+                        toast('Webhook URL: ' + url, 'info');
+                    }
+                });
+            }
+        });
+
+        document.querySelectorAll('[data-n8n-test-target]').forEach(function (tBtn) {
+            if (!tBtn.dataset.bound) {
+                tBtn.dataset.bound = '1';
+                tBtn.addEventListener('click', function () {
+                    testLiveCloudN8n(
+                        tBtn.getAttribute('data-n8n-test-target'),
+                        tBtn.getAttribute('data-n8n-test-scenario')
+                    );
+                });
+            }
+        });
 
         // Bind Checkout Modal controls
         const btnTrialModal = document.getElementById('btnCheckoutStartTrial');

@@ -20,9 +20,10 @@
     const DEFAULT_CONFIG = {
         SUPABASE_URL: window.FC_SUPABASE_URL || cleanStorage('FC_SUPABASE_URL') || 'https://txqtkpxdyoatzdgkcsry.supabase.co',
         SUPABASE_ANON_KEY: window.FC_SUPABASE_ANON_KEY || cleanStorage('FC_SUPABASE_ANON_KEY') || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR4cXRrcHhkeW9hdHpkZ2tjc3J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzk5NDksImV4cCI6MjEwODQxNTk0OX0.TuGGpGZKHOhvkcpv02W_R-2wwuXykBTdL1iXa9G1qFE',
+        GOOGLE_CLIENT_ID: window.FC_GOOGLE_CLIENT_ID || cleanStorage('FC_GOOGLE_CLIENT_ID') || '327094732143-91fk2tqsa84evqertqabv1r0v93g2ris.apps.googleusercontent.com',
         OFFICIAL_EMAIL: 'flyingcheetah.agency@gmail.com',
         ADMIN_EMAILS: ['flyingcheetah.agency@gmail.com', 'bhagatmukhiya@gmail.com', 'bhagatmukhiya82@gmail.com', 'bhagatmukhiya07@gmail.com', 'yashgaikwad@gmail.com'],
-        N8N_WEBHOOK_URL: window.FC_N8N_WEBHOOK_URL || cleanStorage('FC_N8N_WEBHOOK_URL') || ''
+        N8N_WEBHOOK_URL: window.FC_N8N_WEBHOOK_URL || cleanStorage('FC_N8N_WEBHOOK_URL') || 'https://flying-cheetah-production.up.railway.app/webhook/fc-website-inbound'
     };
 
     const isPlaceholder = (key) => !key || key.includes('xyzcompany') || key.includes('placeholder');

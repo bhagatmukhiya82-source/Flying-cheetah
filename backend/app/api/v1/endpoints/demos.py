@@ -11,6 +11,7 @@ from app.models.demo import DemoBooking
 from app.schemas.demo_schema import DemoBookingCreate, DemoBookingResponse
 from app.services.email_service import email_service
 from app.services.meta_whatsapp import whatsapp_service
+from app.services.n8n_notifier import notify_website_n8n
 
 router = APIRouter()
 
@@ -80,6 +81,20 @@ async def book_demo(
         whatsapp_service.send_text_message,
         to_phone=booking.phone,
         body=wa_msg
+    )
+    background_tasks.add_task(
+        notify_website_n8n,
+        "demo_booking",
+        {
+            "booking_id": booking.id,
+            "name": booking.name,
+            "email": booking.email,
+            "phone": booking.phone,
+            "company": booking.company,
+            "modules": booking.modules or [],
+            "scheduled_time": str(booking.scheduled_time),
+            "notes": booking.notes or "",
+        },
     )
 
     return booking

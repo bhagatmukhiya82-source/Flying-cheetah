@@ -295,3 +295,29 @@ async def test_ig_studio_bootstrap_and_english_sizing_trigger(client: AsyncClien
     assert "English" in data["language_tone"]
     assert "XXL" in data["private_dm_bubble_1"] or "XXL" in data["private_dm_bubble_2"]
     assert "Black" in data["private_dm_bubble_1"] or "Black" in data["private_dm_bubble_2"]
+
+
+@pytest.mark.asyncio
+async def test_cloud_n8n_live_tester_proxy_and_log_persistence(
+    client: AsyncClient, client_token: str, monkeypatch
+):
+    unauth = await client.post("/api/v1/instagram/test-cloud-n8n", json={"target": "official_ig"})
+    assert unauth.status_code == 401
+
+    monkeypatch.setattr(settings, "N8N_OFFICIAL_IG_WEBHOOK_URL", "http://127.0.0.1:9/offline-n8n-test")
+    headers = {"Authorization": f"Bearer {client_token}"}
+    res = await client.post(
+        "/api/v1/instagram/test-cloud-n8n",
+        headers=headers,
+        json={"target": "official_ig", "scenario": "reel_comment"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["ok"] is True
+    assert body["log_id"]
+    assert body["n8n_response"]["status"] == "ok"
+
+    logs_res = await client.get("/api/v1/instagram/logs", headers=headers)
+    assert logs_res.status_code == 200
+    assert any(l["id"] == body["log_id"] for l in logs_res.json())
+

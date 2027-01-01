@@ -1,0 +1,997 @@
+{
+  "name": "Flying Cheetah Official IG - 24x7 Reels, Stories & DM Website Concierge",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 01 • META GRAPH WEBHOOK GATEWAY & ANTI-ECHO GUARD\n- **GET `/webhook/fc-official-ig`**: Instant Meta Verification Handshake\n- **POST `/webhook/fc-official-ig`**: Captures EVERY Reel comment, Post comment, Story @Mention, Story reply & Direct DM\n- **Brand Config + Anti-Echo/Spam Guard**: Prevents self-reply loops automatically",
+        "height": 580,
+        "width": 720,
+        "color": 6
+      },
+      "id": "ig-note-1",
+      "name": "Stage 1 - Gateway & Security",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 02 • HINGLISH/ENGLISH AI SCORER & 4-CHANNEL ROUTER\n- Detects **Hinglish vs English** buyer tone & scores intent (`0–100`)\n- Routes across **Reels/Posts**, **Story @Mentions**, **Story Replies**, and **Direct DMs** (with 4-way DM sub-intent router!)",
+        "height": 760,
+        "width": 880,
+        "color": 4
+      },
+      "id": "ig-note-2",
+      "name": "Stage 2 - AI Brain & Multi-Channel Router",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 03 • META GRAPH v21.0 DELIVERY (PUBLIC REPLY + 2-BUBBLE DM CARD)\n- Replies publicly on Reels with rotated natural copy\n- Sends 2-bubble DM with clickable **Visit Website / 7-Day Free Trial / WhatsApp** buttons\n- Safe Preview Mode when token is blank",
+        "height": 460,
+        "width": 620,
+        "color": 5
+      },
+      "id": "ig-note-3",
+      "name": "Stage 3 - Meta Graph v21.0 Delivery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1740,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 04 • SUPABASE MUMBAI CRM + VIP ESCALATION\n- Saves every IG commenter, Story tagger & DM lead to **`public.leads_inquiries`**\n- Tags VIP high-intent buyers (`Score >= 85`) & returns `200 OK` JSON telemetry",
+        "height": 460,
+        "width": 680,
+        "color": 3
+      },
+      "id": "ig-note-4",
+      "name": "Stage 4 - Supabase CRM & VIP Telemetry",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "fc-official-ig",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ig-get-hook",
+      "name": "Meta Verify Webhook (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        480
+      ],
+      "webhookId": "fc-official-ig-get"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst q = ($input.first().json && $input.first().json.query) || {};\nconst mode = q['hub.mode'] || '';\nconst token = q['hub.verify_token'] || '';\nconst challenge = q['hub.challenge'] || '';\nif (mode === 'subscribe' && token === 'flying_cheetah_webhook_verify_secret_2026') {\n  return [{ json: { ok: true, challenge } }];\n}\nreturn [{ json: { ok: false, challenge: 'Forbidden: verify_token mismatch' } }];\n"
+      },
+      "id": "ig-verify-token",
+      "name": "Validate Meta Verify Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.challenge }}",
+        "options": {
+          "responseCode": "={{ $json.ok ? 200 : 403 }}"
+        }
+      },
+      "id": "ig-echo-challenge",
+      "name": "Echo Meta Challenge",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        540,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fc-official-ig",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ig-post-hook",
+      "name": "Official IG Event Receiver (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        220
+      ],
+      "webhookId": "fc-official-ig-post"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst raw = $input.first().json || {};\n// Paste your Official Flying Cheetah 60-day Instagram Access Token below when ready for live Meta delivery:\nconst OFFICIAL_IG_ACCESS_TOKEN = \"\";\n\nreturn [{\n  json: {\n    raw_event: raw,\n    brand_config: {\n      brand_name: 'Flying Cheetah',\n      official_handle: '@flyingcheetah.labs',\n      website_home: 'https://flying-cheetah.vercel.app',\n      website_studio: 'https://flying-cheetah.vercel.app/instagram-automation',\n      website_pricing: 'https://flying-cheetah.vercel.app/instagram-automation#ig-pricing',\n      website_demo: 'https://flying-cheetah.vercel.app/demo',\n      website_store: 'https://flying-cheetah.vercel.app/store',\n      whatsapp_url: 'https://wa.me/919920386421?text=Hi%20Flying%20Cheetah!%20I%20came%20from%20your%20official%20Instagram.',\n      official_ig_access_token: OFFICIAL_IG_ACCESS_TOKEN,\n      graph_version: 'v21.0'\n    }\n  }\n}];\n"
+      },
+      "id": "ig-brand-config",
+      "name": "Brand Config & Website Links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst wrapped = $input.first().json || {};\nconst raw = wrapped.raw_event || {};\nconst cfg = wrapped.brand_config || {};\nconst body = raw.body && typeof raw.body === 'object' ? raw.body : raw;\n\nlet channel = 'direct_dm';\nlet senderId = '';\nlet username = '';\nlet commentId = '';\nlet mediaId = '';\nlet text = '';\nlet isEcho = false;\n\nif (Array.isArray(body.entry) && body.entry.length > 0) {\n  const entry = body.entry[0] || {};\n  if (Array.isArray(entry.changes) && entry.changes.length > 0) {\n    const ch = entry.changes[0] || {};\n    const field = String(ch.field || '').toLowerCase();\n    const val = ch.value || {};\n    if (field === 'comments' || field === 'live_comments') {\n      channel = 'reel_comment';\n      commentId = String(val.id || '');\n      mediaId = String((val.media && val.media.id) || val.media_id || 'ALL');\n      senderId = String((val.from && val.from.id) || '');\n      username = String((val.from && val.from.username) || 'instagram_user');\n      text = String(val.text || '');\n      const ownId = String(entry.id || '');\n      if (ownId && senderId && ownId === senderId) isEcho = true;\n    } else if (field === 'mentions' || field === 'story_mentions') {\n      channel = 'story_mention';\n      mediaId = String(val.media_id || '');\n      commentId = String(val.comment_id || '');\n      senderId = String((val.from && val.from.id) || val.sender_id || '');\n      username = String((val.from && val.from.username) || val.username || 'creator');\n      text = String(val.text || 'Mentioned @flyingcheetah.labs in their Story');\n    }\n  } else if (Array.isArray(entry.messaging) && entry.messaging.length > 0) {\n    const ev = entry.messaging[0] || {};\n    const msg = ev.message || {};\n    isEcho = Boolean(msg.is_echo);\n    senderId = String((ev.sender && ev.sender.id) || '');\n    username = String((ev.sender && ev.sender.username) || 'ig_shopper');\n    text = String(msg.text || (ev.postback && ev.postback.title) || '');\n    const isStoryReply = Boolean(msg.reply_to && msg.reply_to.story);\n    const isStoryMentionAtt = Array.isArray(msg.attachments) && msg.attachments.some(a => a.type === 'story_mention');\n    if (isStoryMentionAtt) {\n      channel = 'story_mention';\n      text = text || 'Tagged your official account in a Story!';\n    } else if (isStoryReply) {\n      channel = 'story_reply';\n      mediaId = String((msg.reply_to && msg.reply_to.story && msg.reply_to.story.id) || '');\n    } else {\n      channel = 'direct_dm';\n    }\n  }\n} else {\n  const rawType = String(body.channel || body.event_type || body.trigger_type || 'reel_comment').toLowerCase();\n  if (rawType.includes('story_mention') || rawType === 'mention') channel = 'story_mention';\n  else if (rawType.includes('story_reply') || rawType.includes('story')) channel = 'story_reply';\n  else if (rawType.includes('dm') || rawType.includes('message')) channel = 'direct_dm';\n  else channel = 'reel_comment';\n\n  senderId = String(body.sender_id || body.user_id || 'ig_test_sender');\n  username = String(body.username || 'ig_visitor').replace(/^@/, '');\n  commentId = String(body.comment_id || '');\n  mediaId = String(body.media_id || body.reel_id || 'ALL');\n  text = String(body.text || body.comment_text || body.message || '');\n  isEcho = Boolean(body.is_echo);\n}\n\nconst cleanText = text.trim();\nconst isSpam = /(crypto pump|free bitcoin|18\\+|adult link)/i.test(cleanText);\nconst shouldProcess = !isEcho && !isSpam && Boolean(cleanText || channel === 'story_mention');\nconst token = String(body.ig_access_token || cfg.official_ig_access_token || '').trim();\nconst hasLiveToken = Boolean(token && !token.toLowerCase().includes('mock') && token.length > 25);\n\nreturn [{\n  json: {\n    should_process: shouldProcess,\n    is_echo: isEcho,\n    is_spam: isSpam,\n    channel,\n    sender_id: senderId,\n    username: (username || 'ig_visitor').replace(/^@/, ''),\n    display_handle: '@' + (username || 'ig_visitor').replace(/^@/, ''),\n    comment_id: commentId,\n    media_id: mediaId || 'ALL',\n    incoming_text: cleanText,\n    received_at: new Date().toISOString(),\n    has_live_token: hasLiveToken,\n    ig_access_token: token,\n    ...cfg\n  }\n}];\n"
+      },
+      "id": "ig-parse-guard",
+      "name": "Parse Meta Payload & Anti-Echo Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-ig-valid",
+              "leftValue": "={{ $json.should_process }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ig-if-valid",
+      "name": "Valid Non-Echo Event?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        640,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\":\"ignored_echo_or_spam\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ig-ignore-resp",
+      "name": "Ack Ignored Echo (200)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        640,
+        370
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst lower = (item.incoming_text || '').toLowerCase();\n\nconst isHinglish = /(kitne|kya|bhej|bhai|price bata|link do|chahiye|paisa|kaise|mera|karo|yaar|batao|milta)/i.test(lower);\nlet dmIntent = 'welcome_menu';\nlet leadScore = 55;\n\nif (/(demo|call|book|meeting|agency|custom|founder|whatsapp|number|contact|hire)/i.test(lower)) {\n  dmIntent = 'demo_agency';\n  leadScore = 92;\n} else if (/(price|pricing|plan|cost|charge|fees|rate|kitne|monthly|pro|normal|upi|buy|pay)/i.test(lower)) {\n  dmIntent = 'pricing_plans';\n  leadScore = 88;\n} else if (/(website|site|link|url|studio|automation|bot|setup|start|trial|free|send|dm|pp|details|info)/i.test(lower)) {\n  dmIntent = 'website_trial';\n  leadScore = 80;\n} else if (item.channel === 'story_mention') {\n  dmIntent = 'vip_ugc';\n  leadScore = 78;\n}\n\nconst leadTier = leadScore >= 85 ? 'VIP_BUYER' : (leadScore >= 75 ? 'HOT_PROSPECT' : 'ENGAGED_VISITOR');\n\nreturn [{\n  json: {\n    ...item,\n    is_hinglish: isHinglish,\n    language_tone: isHinglish ? 'Hinglish (Natural Mumbai Concierge)' : 'English (Executive Brand Concierge)',\n    dm_sub_intent: dmIntent,\n    lead_score: leadScore,\n    lead_tier: leadTier\n  }\n}];\n"
+      },
+      "id": "ig-lead-scorer",
+      "name": "Hinglish/English Intent & Lead Scorer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Reel / Post Comment",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "reel_comment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Story Mention",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "story_mention",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Story Reply",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "story_reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Direct DM",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "direct_dm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "ig-channel-switch",
+      "name": "Route by IG Channel",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1060,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst handle = item.display_handle;\nconst wantsLink = item.lead_score >= 75;\n\nconst publicReplies = item.is_hinglish ? [\n  `Just DMed you ${handle}! ⚡ Message Requests check karna — official website link & 7-Day Free Trial wahi bhej diya hai 🙌`,\n  `Hey ${handle}! ✨ Direct Flying Cheetah website link aur setup details aapke DM me bhej diye hain 🚀`,\n  `Done ${handle}! 🔥 Website link inbox me drop kar diya hai — 2 minute me apna IG automate karo!`,\n  `Check your DMs ${handle}! 📩 Official website link + 7-Day Free Trial wahi share kiya hai ✨`\n] : [\n  `Just sent you the link ${handle}! ⚡ Check your Message Requests — our official website & 7-Day Free Trial are waiting there 🙌`,\n  `Hey ${handle}! ✨ Dropped the direct Flying Cheetah website link right into your DMs 🚀`,\n  `Done ${handle}! 🔥 Check your inbox — sent the website link & 1-click setup guide over!`,\n  `Just slid our official website link into your DMs ${handle}! 📩 Let us know what you build ✨`\n];\n\nconst idx = Math.abs((item.incoming_text.length + handle.length + new Date().getSeconds()) % publicReplies.length);\n\nconst bubble1 = wantsLink\n  ? (item.is_hinglish\n      ? `Hey ${handle}! 👋 Hamare Reel par comment karne ke liye thanks! Ye raha Flying Cheetah ka official website & Instagram Automation Studio link:`\n      : `Hey ${handle}! 👋 Thanks for commenting on our Reel! Here is the official Flying Cheetah website & Automation Studio link you asked for:`)\n  : `Hey ${handle}! ❤️ Thanks so much for commenting on our Reel — really appreciate the support!`;\n\nconst bubble2 = item.is_hinglish\n  ? `Aap hamare website par jaake 7-Day Free Trial (₹0 today) start kar sakte ho — Normal Plan ₹499/mo aur Pro Plan ₹1,499/mo (Unlimited DMs + UPI Checkout)! 👇\\n\\n🌐 Website: ${item.website_studio}`\n  : `Visit our website to launch your 7-Day Free Trial (₹0 today) — automate every Reel, Story & DM 24/7 with Normal (₹499/mo) or Pro (₹1,499/mo)! 👇\\n\\n🌐 Website: ${item.website_studio}`;\n\nreturn [{\n  json: {\n    ...item,\n    detected_intent: wantsLink ? 'reel_comment_website_cta' : 'reel_comment_warm_welcome',\n    public_comment_reply: publicReplies[idx],\n    dm_bubble_1: bubble1,\n    dm_bubble_2: bubble2,\n    cta_buttons: [\n      { type: 'web_url', title: 'Visit Website', url: item.website_studio },\n      { type: 'web_url', title: '7-Day Free Trial', url: item.website_pricing },\n      { type: 'web_url', title: 'Chat on WhatsApp', url: item.whatsapp_url }\n    ]\n  }\n}];\n"
+      },
+      "id": "ig-reel-node",
+      "name": "Reel Comment -> Public Reply + Website DM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst handle = item.display_handle;\nreturn [{\n  json: {\n    ...item,\n    detected_intent: 'story_mention_vip_thank_you',\n    public_comment_reply: null,\n    dm_bubble_1: `OMG thank you so much for tagging us in your Story ${handle}!! ❤️🔥 You just made our whole team's day!`,\n    dm_bubble_2: `As a VIP thank-you, tap below to visit our official website & activate a full 7-Day Free Trial of Flying Cheetah Instagram Automation Studio 👇\\n\\n🌐 ${item.website_studio}`,\n    cta_buttons: [\n      { type: 'web_url', title: 'Visit Website', url: item.website_studio },\n      { type: 'web_url', title: 'Start 7-Day Trial', url: item.website_pricing },\n      { type: 'web_url', title: 'Book 1-on-1 Demo', url: item.website_demo }\n    ]\n  }\n}];\n"
+      },
+      "id": "ig-story-mention-node",
+      "name": "Story @Mention -> VIP Thank-You + Website",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst handle = item.display_handle;\nconst bubble1 = item.is_hinglish\n  ? `Hey ${handle}! 👋 Hamari Story par reply karne ke liye thanks! Ye raha Flying Cheetah ka direct website link:`\n  : `Hey ${handle}! 👋 Thanks for replying to our Story! Here is the direct link to our official website & live Studio:`;\nconst bubble2 = item.is_hinglish\n  ? `Website par aap live AI DM simulator test kar sakte ho aur ₹0 me 7-Day Free Trial start kar sakte ho 👇\\n\\n🌐 ${item.website_studio}`\n  : `Test our live Instagram DM simulator and start your 7-Day Free Trial (₹0 today) directly on our website 👇\\n\\n🌐 ${item.website_studio}`;\n\nreturn [{\n  json: {\n    ...item,\n    detected_intent: 'story_reply_website_concierge',\n    public_comment_reply: null,\n    dm_bubble_1: bubble1,\n    dm_bubble_2: bubble2,\n    cta_buttons: [\n      { type: 'web_url', title: 'Open Website', url: item.website_studio },\n      { type: 'web_url', title: 'Normal & Pro Plans', url: item.website_pricing },\n      { type: 'web_url', title: 'WhatsApp Team', url: item.whatsapp_url }\n    ]\n  }\n}];\n"
+      },
+      "id": "ig-story-reply-node",
+      "name": "Story Reply -> Instant Website Concierge",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "Pricing & Plans",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.dm_sub_intent }}",
+                    "rightValue": "pricing_plans",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Demo & Agency",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.dm_sub_intent }}",
+                    "rightValue": "demo_agency",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Website & Free Trial",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.dm_sub_intent }}",
+                    "rightValue": "website_trial",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "ig-dm-intent-switch",
+      "name": "Route DM by Buyer Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1280,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst handle = item.display_handle;\nreturn [{\n  json: {\n    ...item,\n    detected_intent: 'dm_pricing_plans_closer',\n    public_comment_reply: null,\n    dm_bubble_1: item.is_hinglish\n      ? `Hey ${handle}! 👋 Hamare 2 simple plans hain — aur dono ke saath 7-Day Free Trial (₹0 today) milta hai:`\n      : `Hey ${handle}! 👋 We offer 2 transparent plans — both include a 7-Day Free Trial (₹0 charged today):`,\n    dm_bubble_2: `• Normal Plan — ₹499/mo: 1 IG Account, 5,000 DMs/mo, 5 Active Automations & Comment-to-DM\\n• Pro Plan — ₹1,499/mo: 5 IG Accounts, UNLIMITED DMs (₹0 viral overages), Follow-Gate, Hinglish AI & UPI Checkout\\n\\nCompare plans & start free on our website 👇\\n🌐 ${item.website_pricing}`,\n    cta_buttons: [\n      { type: 'web_url', title: 'View Plans & Trial', url: item.website_pricing },\n      { type: 'web_url', title: 'Open IG Studio', url: item.website_studio },\n      { type: 'web_url', title: 'WhatsApp Sales', url: item.whatsapp_url }\n    ]\n  }\n}];\n"
+      },
+      "id": "ig-dm-pricing-node",
+      "name": "DM Closer: Normal ₹499 & Pro ₹1,499",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1510,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst handle = item.display_handle;\nreturn [{\n  json: {\n    ...item,\n    detected_intent: 'dm_demo_agency_booking',\n    public_comment_reply: null,\n    dm_bubble_1: `Hey ${handle}! 🚀 We'd love to give you a live 1-on-1 walkthrough or set up custom Instagram + WhatsApp + Voice AI automation for your brand!`,\n    dm_bubble_2: `Book a free 15-minute live demo on our official website or tap WhatsApp to speak with our Mumbai engineering team right now 👇\\n\\n🌐 ${item.website_demo}`,\n    cta_buttons: [\n      { type: 'web_url', title: 'Book Free Demo', url: item.website_demo },\n      { type: 'web_url', title: 'Visit Website', url: item.website_home },\n      { type: 'web_url', title: 'Chat on WhatsApp', url: item.whatsapp_url }\n    ]\n  }\n}];\n"
+      },
+      "id": "ig-dm-demo-node",
+      "name": "DM Closer: Book 1-on-1 Live Demo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1510,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst handle = item.display_handle;\nreturn [{\n  json: {\n    ...item,\n    detected_intent: 'dm_website_trial_link',\n    public_comment_reply: null,\n    dm_bubble_1: `Hey ${handle}! ⚡ Here is the official Flying Cheetah website & 1-Click Instagram Automation Studio:`,\n    dm_bubble_2: `Connect your Instagram, pick from 6 viral templates, and automate every Reel comment, Story mention & DM 24/7 — free for 7 days! 👇\\n\\n🌐 Main Site: ${item.website_home}\\n🚀 IG Studio: ${item.website_studio}`,\n    cta_buttons: [\n      { type: 'web_url', title: 'Launch IG Studio', url: item.website_studio },\n      { type: 'web_url', title: 'Main Website', url: item.website_home },\n      { type: 'web_url', title: '7-Day Free Trial', url: item.website_pricing }\n    ]\n  }\n}];\n"
+      },
+      "id": "ig-dm-website-node",
+      "name": "DM Closer: Official Website & 7d Trial",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1510,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst handle = item.display_handle;\nreturn [{\n  json: {\n    ...item,\n    detected_intent: 'dm_welcome_concierge_menu',\n    public_comment_reply: null,\n    dm_bubble_1: `Hey ${handle}! 👋 Welcome to Flying Cheetah — we turn your Instagram Reels, Stories & DMs into 24/7 automated website visits, leads & UPI sales!`,\n    dm_bubble_2: `Tap any link below to visit our official website, or reply with:\\n• \"LINK\" → Get Studio & 7-Day Free Trial\\n• \"PRICE\" → See Normal (₹499) & Pro (₹1,499) Plans\\n• \"DEMO\" → Book a free 15-min setup call\\n\\n🌐 ${item.website_home}`,\n    cta_buttons: [\n      { type: 'web_url', title: 'Visit Website', url: item.website_home },\n      { type: 'web_url', title: 'Automate Your IG', url: item.website_studio },\n      { type: 'web_url', title: 'Chat on WhatsApp', url: item.whatsapp_url }\n    ]\n  }\n}];\n"
+      },
+      "id": "ig-dm-welcome-node",
+      "name": "DM Closer: Welcome & Quick Menu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1510,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-live-tok",
+              "leftValue": "={{ $json.has_live_token }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ig-if-live-token",
+      "name": "Live Meta Token Active?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst token = item.ig_access_token;\nconst v = item.graph_version || 'v21.0';\nlet commentApiStatus = item.public_comment_reply ? 'skipped_no_comment_id' : 'not_applicable';\n\nif (item.public_comment_reply && item.comment_id) {\n  try {\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.instagram.com/${v}/${item.comment_id}/replies`,\n      qs: { access_token: token },\n      body: { message: item.public_comment_reply },\n      json: true,\n      timeout: 8000\n    });\n    commentApiStatus = 'sent_live_public_reply';\n  } catch (err) {\n    commentApiStatus = 'comment_reply_error: ' + (err.message || 'unknown');\n  }\n}\n\nreturn [{ json: { ...item, meta_comment_status: commentApiStatus } }];\n"
+      },
+      "id": "ig-live-comment-reply",
+      "name": "Graph v21.0: Public Comment Reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst token = item.ig_access_token;\nconst v = item.graph_version || 'v21.0';\nlet dmApiStatus = 'skipped_no_recipient';\n\nconst recipient = item.comment_id\n  ? { comment_id: item.comment_id }\n  : (item.sender_id ? { id: item.sender_id } : null);\n\nif (recipient) {\n  try {\n    await this.helpers.httpRequest({\n      method: 'POST',\n      url: `https://graph.instagram.com/${v}/me/messages`,\n      qs: { access_token: token },\n      body: { recipient, message: { text: item.dm_bubble_1 } },\n      json: true,\n      timeout: 8000\n    });\n\n    await new Promise(r => setTimeout(r, 900));\n\n    try {\n      await this.helpers.httpRequest({\n        method: 'POST',\n        url: `https://graph.instagram.com/${v}/me/messages`,\n        qs: { access_token: token },\n        body: {\n          recipient: item.sender_id ? { id: item.sender_id } : recipient,\n          message: {\n            attachment: {\n              type: 'template',\n              payload: {\n                template_type: 'button',\n                text: item.dm_bubble_2,\n                buttons: (item.cta_buttons || []).slice(0, 3)\n              }\n            }\n          }\n        },\n        json: true,\n        timeout: 8000\n      });\n    } catch (_) {\n      await this.helpers.httpRequest({\n        method: 'POST',\n        url: `https://graph.instagram.com/${v}/me/messages`,\n        qs: { access_token: token },\n        body: {\n          recipient: item.sender_id ? { id: item.sender_id } : recipient,\n          message: { text: item.dm_bubble_2 }\n        },\n        json: true,\n        timeout: 8000\n      });\n    }\n    dmApiStatus = 'sent_live_2bubble_dm';\n  } catch (err) {\n    dmApiStatus = 'dm_send_error: ' + (err.message || 'unknown');\n  }\n}\n\nreturn [{\n  json: {\n    ...item,\n    delivery_mode: 'meta_live_sent',\n    meta_dm_status: dmApiStatus\n  }\n}];\n"
+      },
+      "id": "ig-live-dm-send",
+      "name": "Graph v21.0: 2-Bubble DM + Website Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2170,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    delivery_mode: 'preview_ready',\n    meta_comment_status: item.public_comment_reply ? 'preview_ready_awaiting_token' : 'not_applicable',\n    meta_dm_status: 'preview_ready_2bubble_card'\n  }\n}];\n"
+      },
+      "id": "ig-preview-format",
+      "name": "Preview Mode: Ready for Live Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst SUPABASE_URL = \"https://txqtkpxdyoatzdgkcsry.supabase.co\";\nconst SUPABASE_KEY = \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR4cXRrcHhkeW9hdHpkZ2tjc3J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzk5NDksImV4cCI6MjEwODQxNTk0OX0.TuGGpGZKHOhvkcpv02W_R-2wwuXykBTdL1iXa9G1qFE\";\n\nlet crmStatus = 'skipped';\ntry {\n  const cleanHandle = (item.username || 'iglead').replace(/[^a-zA-Z0-9._-]/g, '') || 'iglead';\n  await this.helpers.httpRequest({\n    method: 'POST',\n    url: `${SUPABASE_URL}/rest/v1/leads_inquiries`,\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': `Bearer ${SUPABASE_KEY}`,\n      'Content-Type': 'application/json',\n      'Prefer': 'return=minimal'\n    },\n    body: {\n      name: (item.display_handle && item.display_handle.length >= 2) ? item.display_handle : '@ig_visitor',\n      email: `${cleanHandle}@instagram.flyingcheetah.in`,\n      phone: '+919920386421',\n      service: `Official IG (${item.channel} -> ${item.detected_intent})`,\n      message: `[${item.lead_tier} • Score ${item.lead_score}] \"${item.incoming_text}\" | DM: \"${item.dm_bubble_1}\"`,\n      source_page: 'official-instagram-n8n',\n      status: 'new',\n      metadata: {\n        channel: item.channel,\n        media_id: item.media_id,\n        comment_id: item.comment_id,\n        detected_intent: item.detected_intent,\n        language_tone: item.language_tone,\n        lead_score: item.lead_score,\n        lead_tier: item.lead_tier,\n        delivery_mode: item.delivery_mode\n      }\n    },\n    json: true,\n    timeout: 5000\n  });\n  crmStatus = 'synced_live_supabase';\n} catch (err) {\n  crmStatus = 'crm_fallback';\n}\n\nreturn [{\n  json: {\n    ...item,\n    supabase_crm_status: crmStatus\n  }\n}];\n"
+      },
+      "id": "ig-supabase-crm",
+      "name": "Sync Lead to Supabase Mumbai CRM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-vip-score",
+              "leftValue": "={{ $json.lead_score }}",
+              "rightValue": 85,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ig-if-vip",
+      "name": "VIP High-Intent Buyer?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2620,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    status: 'ok',\n    workflow: 'Flying Cheetah Official IG 24x7 Engine',\n    priority_routing: 'VIP_HIGH_INTENT_BUYER',\n    channel: item.channel,\n    username: item.display_handle,\n    lead_score: item.lead_score,\n    lead_tier: item.lead_tier,\n    detected_intent: item.detected_intent,\n    language_tone: item.language_tone,\n    delivery_mode: item.delivery_mode,\n    meta_comment_status: item.meta_comment_status,\n    meta_dm_status: item.meta_dm_status,\n    supabase_crm_status: item.supabase_crm_status,\n    public_comment_reply: item.public_comment_reply,\n    dm_bubble_1: item.dm_bubble_1,\n    dm_bubble_2: item.dm_bubble_2,\n    cta_buttons: item.cta_buttons,\n    executed_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "ig-vip-out",
+      "name": "Tag VIP Buyer Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    status: 'ok',\n    workflow: 'Flying Cheetah Official IG 24x7 Engine',\n    priority_routing: 'AUTOMATED_COMMUNITY_NURTURE',\n    channel: item.channel,\n    username: item.display_handle,\n    lead_score: item.lead_score,\n    lead_tier: item.lead_tier,\n    detected_intent: item.detected_intent,\n    language_tone: item.language_tone,\n    delivery_mode: item.delivery_mode,\n    meta_comment_status: item.meta_comment_status,\n    meta_dm_status: item.meta_dm_status,\n    supabase_crm_status: item.supabase_crm_status,\n    public_comment_reply: item.public_comment_reply,\n    dm_bubble_1: item.dm_bubble_1,\n    dm_bubble_2: item.dm_bubble_2,\n    cta_buttons: item.cta_buttons,\n    executed_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "ig-std-out",
+      "name": "Tag Automated Nurture",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "ig-final-resp",
+      "name": "Return 200 OK Telemetry",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2980,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Meta Verify Webhook (GET)": {
+      "main": [
+        [
+          {
+            "node": "Validate Meta Verify Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Meta Verify Token": {
+      "main": [
+        [
+          {
+            "node": "Echo Meta Challenge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Official IG Event Receiver (POST)": {
+      "main": [
+        [
+          {
+            "node": "Brand Config & Website Links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand Config & Website Links": {
+      "main": [
+        [
+          {
+            "node": "Parse Meta Payload & Anti-Echo Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Meta Payload & Anti-Echo Guard": {
+      "main": [
+        [
+          {
+            "node": "Valid Non-Echo Event?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Non-Echo Event?": {
+      "main": [
+        [
+          {
+            "node": "Hinglish/English Intent & Lead Scorer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ack Ignored Echo (200)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hinglish/English Intent & Lead Scorer": {
+      "main": [
+        [
+          {
+            "node": "Route by IG Channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by IG Channel": {
+      "main": [
+        [
+          {
+            "node": "Reel Comment -> Public Reply + Website DM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Story @Mention -> VIP Thank-You + Website",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Story Reply -> Instant Website Concierge",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route DM by Buyer Intent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route DM by Buyer Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route DM by Buyer Intent": {
+      "main": [
+        [
+          {
+            "node": "DM Closer: Normal ₹499 & Pro ₹1,499",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DM Closer: Book 1-on-1 Live Demo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DM Closer: Official Website & 7d Trial",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DM Closer: Welcome & Quick Menu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reel Comment -> Public Reply + Website DM": {
+      "main": [
+        [
+          {
+            "node": "Live Meta Token Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Story @Mention -> VIP Thank-You + Website": {
+      "main": [
+        [
+          {
+            "node": "Live Meta Token Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Story Reply -> Instant Website Concierge": {
+      "main": [
+        [
+          {
+            "node": "Live Meta Token Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DM Closer: Normal ₹499 & Pro ₹1,499": {
+      "main": [
+        [
+          {
+            "node": "Live Meta Token Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DM Closer: Book 1-on-1 Live Demo": {
+      "main": [
+        [
+          {
+            "node": "Live Meta Token Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DM Closer: Official Website & 7d Trial": {
+      "main": [
+        [
+          {
+            "node": "Live Meta Token Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DM Closer: Welcome & Quick Menu": {
+      "main": [
+        [
+          {
+            "node": "Live Meta Token Active?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live Meta Token Active?": {
+      "main": [
+        [
+          {
+            "node": "Graph v21.0: Public Comment Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview Mode: Ready for Live Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Graph v21.0: Public Comment Reply": {
+      "main": [
+        [
+          {
+            "node": "Graph v21.0: 2-Bubble DM + Website Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Graph v21.0: 2-Bubble DM + Website Card": {
+      "main": [
+        [
+          {
+            "node": "Sync Lead to Supabase Mumbai CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview Mode: Ready for Live Token": {
+      "main": [
+        [
+          {
+            "node": "Sync Lead to Supabase Mumbai CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Lead to Supabase Mumbai CRM": {
+      "main": [
+        [
+          {
+            "node": "VIP High-Intent Buyer?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VIP High-Intent Buyer?": {
+      "main": [
+        [
+          {
+            "node": "Tag VIP Buyer Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag Automated Nurture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag VIP Buyer Alert": {
+      "main": [
+        [
+          {
+            "node": "Return 200 OK Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Automated Nurture": {
+      "main": [
+        [
+          {
+            "node": "Return 200 OK Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

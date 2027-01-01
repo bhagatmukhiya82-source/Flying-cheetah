@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +30,7 @@ from app.core.database import get_db
 from app.core.security import get_current_user_token
 from app.models.payment import PaymentTransaction
 from app.models.user import Profile
+from app.services.n8n_notifier import notify_website_n8n
 
 logger = logging.getLogger("flyingcheetah.payments")
 router = APIRouter()
@@ -369,6 +370,7 @@ async def create_subscription_order(
 @router.post("/verify")
 async def verify_subscription_payment(
     req: VerifyPaymentRequest,
+    background_tasks: BackgroundTasks,
     user_payload: dict = Depends(get_current_user_token),
     db: AsyncSession = Depends(get_db),
 ):
@@ -413,6 +415,22 @@ async def verify_subscription_payment(
         profile.updated_at = now
         await db.commit()
 
+        background_tasks.add_task(
+            notify_website_n8n,
+            "razorpay_subscription_activated",
+            {
+                "name": profile.full_name,
+                "email": profile.email,
+                "phone": profile.whatsapp_support or profile.phone or "",
+                "order_ref": tx.order_ref,
+                "plan_id": req.plan_id,
+                "plan_name": PLANS_CATALOG[req.plan_id]["name"],
+                "billing_cycle": req.billing_cycle,
+                "amount_inr": float(tx.amount_inr),
+                "razorpay_payment_id": req.razorpay_payment_id,
+            },
+        )
+
         return {
             "status": "activated",
             "plan_tier": profile.plan_tier,
@@ -450,6 +468,22 @@ async def verify_subscription_payment(
         profile.plan_expires_at = now + timedelta(days=duration_days)
         profile.updated_at = now
         await db.commit()
+
+        background_tasks.add_task(
+            notify_website_n8n,
+            "upi_subscription_alert",
+            {
+                "name": profile.full_name,
+                "email": profile.email,
+                "phone": profile.whatsapp_support or profile.phone or "",
+                "order_ref": tx.order_ref,
+                "plan_id": req.plan_id,
+                "plan_name": PLANS_CATALOG[req.plan_id]["name"],
+                "billing_cycle": req.billing_cycle,
+                "amount_inr": float(tx.amount_inr),
+                "upi_utr": clean_utr,
+            },
+        )
 
         return {
             "status": "upi_submitted",

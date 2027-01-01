@@ -74,9 +74,10 @@ class Settings(BaseSettings):
     SUPABASE_ANON_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR4cXRrcHhkeW9hdHpkZ2tjc3J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzk5NDksImV4cCI6MjEwODQxNTk0OX0.TuGGpGZKHOhvkcpv02W_R-2wwuXykBTdL1iXa9G1qFE"
     SUPABASE_SERVICE_ROLE_KEY: str = ""
     SUPABASE_JWT_SECRET: str = ""
+    SUPABASE_AUTH_MIRROR_ENABLED: bool = True
 
-    # Google OAuth
-    GOOGLE_CLIENT_ID: str = ""
+    # Google OAuth (Public Client ID for GIS Token / ID Token Verification)
+    GOOGLE_CLIENT_ID: str = "327094732143-91fk2tqsa84evqertqabv1r0v93g2ris.apps.googleusercontent.com"
 
     # Rate Limiting & Proxy Trust
     RATE_LIMIT_ENABLED: bool = True
@@ -120,9 +121,10 @@ class Settings(BaseSettings):
     MERCHANT_PAYEE_NAME: str = "Flying Cheetah Automation"
     FREE_TRIAL_DAYS: int = 7
     
-    # n8n Automation Webhook
-    N8N_WEBHOOK_URL: str = ""
-    N8N_IG_WEBHOOK_URL: str = "http://localhost:5678/webhook/ig-human-automation"
+    # n8n Automation Webhooks (24/7 Cloud n8n on Railway)
+    N8N_WEBHOOK_URL: str = "https://flying-cheetah-production.up.railway.app/webhook/fc-website-inbound"
+    N8N_IG_WEBHOOK_URL: str = "https://flying-cheetah-production.up.railway.app/webhook/ig-human-automation"
+    N8N_OFFICIAL_IG_WEBHOOK_URL: str = "https://flying-cheetah-production.up.railway.app/webhook/fc-official-ig"
     
     # Email SMTP / Resend
     SMTP_HOST: str = "smtp.gmail.com"

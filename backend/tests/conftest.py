@@ -20,6 +20,8 @@ def mock_external_services(monkeypatch):
     monkeypatch.setattr(settings, "META_WA_TOKEN", "MOCK_META_WA_TOKEN")
     monkeypatch.setattr(settings, "SMTP_PASSWORD", "mock_test_password")
     monkeypatch.setattr(settings, "RATE_LIMIT_ENABLED", False)
+    monkeypatch.setattr(settings, "SUPABASE_AUTH_MIRROR_ENABLED", False)
+    monkeypatch.setattr(settings, "N8N_WEBHOOK_URL", "")
     reset_rate_limiter()
 
     # Mock email service so automated tests never send real emails or trigger mailer-daemon bounces

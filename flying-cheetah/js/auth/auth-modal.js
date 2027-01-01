@@ -2441,7 +2441,7 @@
                     }
 
                     let signUpUser = null;
-                    // Hydrate live Supabase browser session without triggering a duplicate signUp collision
+                    // Hydrate live Supabase browser session cleanly (skip redundant network round-trip when backend already registered)
                     try {
                         if (backendSbSession && typeof client.auth.setSession === 'function') {
                             const { data: setSessData } = await client.auth.setSession({
@@ -2449,10 +2449,7 @@
                                 refresh_token: backendSbSession.refresh_token
                             });
                             signUpUser = setSessData?.user || setSessData?.session?.user || null;
-                        } else if (backendRegistered && typeof client.auth.signInWithPassword === 'function') {
-                            const { data: signInData } = await client.auth.signInWithPassword({ email, password });
-                            signUpUser = signInData?.user || null;
-                        } else if (typeof client.auth.signUp === 'function') {
+                        } else if (!backendRegistered && typeof client.auth.signUp === 'function') {
                             const { data, error } = await client.auth.signUp({
                                 email,
                                 password,
@@ -2462,8 +2459,8 @@
                                         phone: phone,
                                         store_url: storeUrl,
                                         trial_active: true,
-                                        trial_days_left: 14,
-                                        trial_ends_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString()
+                                        trial_days_left: 7,
+                                        trial_ends_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
                                     }
                                 }
                             });
@@ -2489,9 +2486,9 @@
                             store_url: storeUrl,
                             role: isAdm ? 'admin' : 'client',
                             trial_active: true,
-                            trial_days_left: 14
+                            trial_days_left: 7
                         },
-                        app_metadata: { provider: '14-Day Free Pilot Registration' }
+                        app_metadata: { provider: '7-Day Free Trial Registration' }
                     };
 
                     currentUser = userObj;
@@ -2503,7 +2500,7 @@
                         whatsapp_support: phone,
                         role: isAdm ? 'admin' : 'client',
                         trial_active: true,
-                        trial_days_left: 14,
+                        trial_days_left: 7,
                         ...(backendUserData || {})
                     };
 
@@ -2518,57 +2515,49 @@
                         localStorage.setItem('fc_merchant_profile', JSON.stringify(backendUserData));
                     }
 
-                    // 1. Save lead record to Supabase
-                    try {
-                        const trialLead = {
-                            name,
-                            email,
-                            phone,
-                            service: '7-Day Free Trial Sign-up',
-                            message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
-                            source_page: window.location.pathname.split('/').pop() || 'index.html',
-                            status: 'new'
-                        };
-                        await client.from('leads_inquiries').insert([trialLead]);
-                        console.log('[Trial DB Sync]: Lead recorded in Supabase.');
-                    } catch (dbErr) {
-                        console.log('[Trial DB Sync error]:', dbErr);
-                    }
-
-                    // 2. Dispatch to Google Sheet Webhook if available
-                    if (window.FC_LEADS && typeof window.FC_LEADS.triggerN8nWebhook === 'function') {
-                        window.FC_LEADS.triggerN8nWebhook({
-                            name,
-                            email,
-                            phone,
-                            service: '7-Day Free Trial Registration',
-                            message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
-                            source_page: window.location.pathname
-                        });
-                    }
-
-                    // 3. Send instant email notification
-                    sessionStorage.removeItem('fc_login_alert_sent_' + userObj.id);
-                    sessionStorage.removeItem('fc_login_alert_sent_' + userObj.email);
-                    notifyAgencyOfLogin(userObj, 'TRIAL_SIGNUP');
-
-                    // 4. Update UI in place (no forced redirect to demo.html)
-                    if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setUser === 'function') {
-                        window.FC_AUTH_CORE.setUser(currentUser);
-                    }
-                    if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setProfile === 'function') {
-                        window.FC_AUTH_CORE.setProfile(currentProfile);
-                    }
+                    // 1. Update UI immediately (<1s perceived signup speed!)
                     syncNavbarUI();
                     trialForm.reset();
                     updatePasswordUI();
                     closeAuthModal();
-                    showAuthToast(`🎉 Welcome ${name}! Your 14-day free trial is now active.`, 'success');
+                    showAuthToast(`🎉 Welcome ${name}! Your 7-day free trial is now active.`, 'success');
 
-                    // Global event
                     window.dispatchEvent(new CustomEvent('fc:auth-state-changed', {
                         detail: { user: currentUser, profile: currentProfile }
                     }));
+
+                    // 2. Non-blocking background CRM lead sync + n8n webhook + agency alert
+                    Promise.resolve().then(async () => {
+                        try {
+                            const trialLead = {
+                                name,
+                                email,
+                                phone,
+                                service: '7-Day Free Trial Sign-up',
+                                message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
+                                source_page: window.location.pathname.split('/').pop() || 'index.html',
+                                status: 'new'
+                            };
+                            await client.from('leads_inquiries').insert([trialLead]);
+                        } catch (_) {}
+                        try {
+                            if (window.FC_LEADS && typeof window.FC_LEADS.triggerN8nWebhook === 'function') {
+                                window.FC_LEADS.triggerN8nWebhook({
+                                    name,
+                                    email,
+                                    phone,
+                                    service: '7-Day Free Trial Registration',
+                                    message: `Store: ${storeUrl || 'Direct'} | Verified Password. Trial Active.`,
+                                    source_page: window.location.pathname
+                                });
+                            }
+                        } catch (_) {}
+                        try {
+                            sessionStorage.removeItem('fc_login_alert_sent_' + userObj.id);
+                            sessionStorage.removeItem('fc_login_alert_sent_' + userObj.email);
+                            notifyAgencyOfLogin(userObj, 'TRIAL_SIGNUP');
+                        } catch (_) {}
+                    });
 
                 } catch (err) {
                     console.error('[Trial Sign-up Error]:', err);
@@ -2702,8 +2691,8 @@
                             full_name: backendUser?.full_name || resolvedEmail.split('@')[0],
                             phone: backendUser?.phone || backendUser?.whatsapp_support || '',
                             role: backendUser?.role || 'client',
-                            trial_active: true,
-                            trial_days_left: 14
+                            trial_active: backendUser?.trial_active !== false,
+                            trial_days_left: backendUser?.trial_days_left != null ? backendUser.trial_days_left : 7
                         },
                         app_metadata: { provider: 'Flying Cheetah Backend Auth' }
                     };
@@ -2712,7 +2701,6 @@
                         window.FC_AUTH_CORE.setUser(currentUser);
                     }
 
-                    await loadUserProfile(currentUser);
                     if (backendUser) {
                         currentProfile = { ...(currentProfile || {}), ...backendUser };
                         if (window.FC_AUTH_CORE && typeof window.FC_AUTH_CORE.setProfile === 'function') {
@@ -2721,6 +2709,8 @@
                         if (backendUser.business_name || backendUser.pickup_address || backendUser.gstin_udyam || backendUser.merchant_upi_id) {
                             localStorage.setItem('fc_merchant_profile', JSON.stringify({ ...backendUser, _saved: true }));
                         }
+                    } else {
+                        await loadUserProfile(currentUser);
                     }
                     localStorage.setItem('fc_session_user', JSON.stringify(currentUser));
                     if (currentProfile) {
@@ -2736,6 +2726,9 @@
                     closeAuthModal();
                     const userName = currentProfile?.full_name || currentUser?.user_metadata?.full_name || resolvedEmail.split('@')[0];
                     showAuthToast(`👋 Welcome back, ${userName}!`);
+
+                    // Refresh extended profile metadata asynchronously in background
+                    loadUserProfile(currentUser).catch(() => {});
                 } catch (err) {
                     console.error('[Sign In Error]:', err);
                     const msg = err.message || 'Sign in failed. Check your password or click Continue with Google.';

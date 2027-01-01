@@ -1384,3 +1384,74 @@ async def test_change_password_rate_limited(client: AsyncClient, monkeypatch):
     assert blocked.status_code == 429
     assert blocked.json()["code"] == "RATE_LIMIT_EXCEEDED"
     assert int(blocked.headers["Retry-After"]) >= 1
+
+
+@pytest.mark.asyncio
+async def test_supabase_auth_mirror_and_ephemeral_db_rehydration(
+    client: AsyncClient, db_session: AsyncSession, monkeypatch
+):
+    """
+    Verifies that when SUPABASE_AUTH_MIRROR_ENABLED is True:
+    1. /register-trial mirrors user creation to Supabase Auth and returns sb_session.
+    2. If the local ephemeral SQLite Profile is wiped (simulating a Render redeploy),
+       /login verifies credentials against Supabase Auth and seamlessly rehydrates the Profile.
+    """
+    monkeypatch.setattr(settings, "SUPABASE_AUTH_MIRROR_ENABLED", True)
+    sb_uid = str(uuid.uuid4())
+    email = f"rehydrate.{uuid.uuid4().hex[:6]}@brand.in"
+    password = "CloudPersist123!"
+
+    async def fake_sb_signup(email_clean, password, full_name, phone_clean, store_url, role):
+        return sb_uid, {"access_token": "sb-access-123", "refresh_token": "sb-refresh-123"}
+
+    async def fake_sb_verify(email_clean, pw):
+        if email_clean == email and pw == password:
+            return (
+                {
+                    "id": sb_uid,
+                    "email": email,
+                    "user_metadata": {
+                        "full_name": "Cloud Rehydrated Founder",
+                        "phone": "+919820499887",
+                        "store_url": "https://rehydrated.in",
+                    },
+                },
+                {"access_token": "sb-access-456", "refresh_token": "sb-refresh-456"},
+            )
+        return None, None
+
+    monkeypatch.setattr(auth_endpoints, "_supabase_auth_signup", fake_sb_signup)
+    monkeypatch.setattr(auth_endpoints, "_supabase_auth_password_verify", fake_sb_verify)
+
+    reg = await client.post(
+        "/api/v1/auth/register-trial",
+        json={
+            "full_name": "Cloud Rehydrated Founder",
+            "email": email,
+            "phone": "+91 98204 99887",
+            "password": password,
+            "store_url": "https://rehydrated.in",
+        },
+    )
+    assert reg.status_code == 201
+    reg_json = reg.json()
+    assert reg_json["user"]["id"] == sb_uid
+    assert reg_json["sb_session"]["access_token"] == "sb-access-123"
+
+    # Simulate ephemeral SQLite container wipe on Render redeploy
+    existing = (await db_session.execute(select(Profile).where(Profile.email == email))).scalar_one()
+    await db_session.delete(existing)
+    await db_session.commit()
+
+    # Wrong password still returns 401
+    bad_login = await client.post("/api/v1/auth/login", json={"email": email, "password": "WrongPassword999!"})
+    assert bad_login.status_code == 401
+
+    # Valid password rehydrates Profile from Supabase Auth seamlessly!
+    good_login = await client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert good_login.status_code == 200
+    good_json = good_login.json()
+    assert good_json["user"]["id"] == sb_uid
+    assert good_json["user"]["email"] == email
+    assert good_json["sb_session"]["access_token"] == "sb-access-456"
+

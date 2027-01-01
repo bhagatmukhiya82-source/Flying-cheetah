@@ -1,0 +1,579 @@
+{
+  "name": "Flying Cheetah Official Website - 24x7 Leads, Trials, Demos & UPI Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 01 • OFFICIAL WEBSITE INBOUND GATEWAY\n- **`POST /webhook/fc-website-inbound`**\n- Captures 7-Day Free Trial signups, 15-Min Audit leads, Demo bookings & Direct UPI / Razorpay payments\n- Sanitizes E.164 `+91` phone & blocks honeypot bots",
+        "height": 440,
+        "width": 600,
+        "color": 6
+      },
+      "id": "web-note-1",
+      "name": "Website Stage 1 - Inbound Gateway",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 02 • REVENUE PRIORITY SCORER & 4-EVENT ROUTER\n1. **7-Day Free Trial Signup** (`Score 84`)\n2. **Operations Audit / Lead Form** (`Score 72`)\n3. **1-on-1 Live Demo Booking** (`Score 92`)\n4. **UPI UTR / Razorpay Subscription Alert** (`Score 100 • P0 Revenue`)",
+        "height": 640,
+        "width": 740,
+        "color": 4
+      },
+      "id": "web-note-2",
+      "name": "Website Stage 2 - Scorer & Router",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 03 • SUPABASE MUMBAI CRM + FOUNDER SLA DISPATCH\n- Persists every website conversion straight to **`public.leads_inquiries`** (`converted` for paid plans, `new` for leads)\n- Generates 1-click WhatsApp follow-up deep-links & returns `200 OK` telemetry",
+        "height": 480,
+        "width": 820,
+        "color": 5
+      },
+      "id": "web-note-3",
+      "name": "Website Stage 3 - Supabase CRM & SLA",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1480,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fc-website-inbound",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "web-post-hook",
+      "name": "Website Event Webhook (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        100,
+        240
+      ],
+      "webhookId": "fc-website-inbound-post"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst raw = $input.first().json || {};\nlet body = raw.body && typeof raw.body === 'object' ? raw.body : raw;\nif (typeof raw.body === 'string') {\n  try { body = JSON.parse(raw.body); } catch (_) {}\n}\nconst leadObj = (body.lead && typeof body.lead === 'object') ? body.lead : body;\n\nconst honeypot = String(body._hp_security_code || leadObj._hp_security_code || '').trim();\nconst rawEvent = String(body.event_type || body.event || leadObj.service || 'lead_audit').toLowerCase();\n\nlet eventCategory = 'lead_audit';\nif (rawEvent.includes('upi') || rawEvent.includes('razorpay') || rawEvent.includes('subscription') || rawEvent.includes('payment')) {\n  eventCategory = 'payment_alert';\n} else if (rawEvent.includes('demo') || rawEvent.includes('book')) {\n  eventCategory = 'demo_booking';\n} else if (rawEvent.includes('trial') || rawEvent.includes('login') || rawEvent.includes('registration')) {\n  eventCategory = 'trial_signup';\n}\n\nconst rawName = String(leadObj.name || body.name || 'Website Founder').trim();\nconst safeName = rawName.length >= 2 ? rawName : 'Website Founder';\n\nconst rawEmail = String(leadObj.email || body.email || 'visitor@flyingcheetah.in').trim().toLowerCase();\nconst emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$/;\nconst safeEmail = emailRegex.test(rawEmail) ? rawEmail : 'visitor@flyingcheetah.in';\n\nlet rawPhone = String(leadObj.phone || body.phone || '+919920386421').replace(/[^0-9+]/g, '');\nif (rawPhone.length === 10 && !rawPhone.startsWith('+')) rawPhone = '+91' + rawPhone;\nif (rawPhone.length < 7) rawPhone = '+919920386421';\n\nconst service = String(leadObj.service || body.plan_name || body.service || eventCategory).trim();\nconst message = String(leadObj.message || body.notes || body.upi_utr || '').trim();\nconst sourcePage = String(leadObj.source_page || body.source_page || 'flying-cheetah.vercel.app').trim();\n\nreturn [{\n  json: {\n    should_process: !honeypot,\n    event_category: eventCategory,\n    raw_event: rawEvent,\n    name: safeName,\n    email: safeEmail,\n    phone: rawPhone,\n    company: String(body.company || leadObj.store_url || body.store_url || '').trim(),\n    service,\n    message,\n    source_page: sourcePage,\n    plan_id: String(body.plan_id || '').trim(),\n    billing_cycle: String(body.billing_cycle || '').trim(),\n    amount_inr: Number(body.amount_inr || 0),\n    upi_utr: String(body.upi_utr || body.razorpay_payment_id || '').trim(),\n    order_ref: String(body.order_ref || '').trim(),\n    scheduled_time: String(body.scheduled_time || '').trim(),\n    received_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "web-parse-node",
+      "name": "Sanitize & Validate Website Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        300,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-web-human",
+              "leftValue": "={{ $json.should_process }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "web-if-human",
+      "name": "Valid Human Submission?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        500,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\"status\":\"dropped_honeypot_bot\"}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "web-bot-drop",
+      "name": "Drop Bot Honeypot (200)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nlet score = 72;\nlet slaMinutes = 15;\nlet priorityBadge = 'P2_OPERATIONS_AUDIT';\n\nif (item.event_category === 'payment_alert') {\n  score = 100;\n  slaMinutes = 2;\n  priorityBadge = 'P0_PAID_SUBSCRIPTION';\n} else if (item.event_category === 'demo_booking') {\n  score = 92;\n  slaMinutes = 5;\n  priorityBadge = 'P1_LIVE_DEMO_BOOKED';\n} else if (item.event_category === 'trial_signup') {\n  score = 84;\n  slaMinutes = 10;\n  priorityBadge = 'P1_7DAY_TRIAL_SIGNUP';\n}\n\nconst cleanDigits = item.phone.replace(/[^0-9]/g, '') || '919920386421';\nconst waFollowupUrl = `https://wa.me/${cleanDigits}?text=` + encodeURIComponent(\n  `Hi ${item.name}! Welcome to Flying Cheetah ⚡ We received your ${item.service} request and your workspace is ready at https://flying-cheetah.vercel.app/instagram-automation`\n);\n\nreturn [{\n  json: {\n    ...item,\n    priority_score: score,\n    sla_minutes: slaMinutes,\n    priority_badge: priorityBadge,\n    whatsapp_followup_url: waFollowupUrl\n  }\n}];\n"
+      },
+      "id": "web-scorer-node",
+      "name": "Score Revenue Priority & SLA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        740,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "outputKey": "7-Day Trial Signup",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event_category }}",
+                    "rightValue": "trial_signup",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "Audit / Contact Lead",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event_category }}",
+                    "rightValue": "lead_audit",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "1-on-1 Demo Booking",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event_category }}",
+                    "rightValue": "demo_booking",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "outputKey": "UPI / Subscription Payment",
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.event_category }}",
+                    "rightValue": "payment_alert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "web-event-switch",
+      "name": "Route by Website Event",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        950,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    crm_service_label: '7-Day Free Trial Signup',\n    crm_notes: `7-Day Free Trial Activated | Store: ${item.company || 'Direct'} | ${item.message}`,\n    auto_response: `Welcome ${item.name}! Your 7-Day Free Trial of Flying Cheetah Instagram Automation Studio is LIVE. Connect your Instagram in 1 click at https://flying-cheetah.vercel.app/instagram-automation`\n  }\n}];\n"
+      },
+      "id": "web-trial-node",
+      "name": "7-Day Free Trial Onboarding",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        110
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    crm_service_label: item.service || '15-Min Operations Audit',\n    crm_notes: `Website Audit Inquiry (${item.source_page}) | Notes: ${item.message || 'Requested store automation blueprint'}`,\n    auto_response: `Hi ${item.name}! Our Mumbai AI Engineering team has received your audit request for ${item.service} and will WhatsApp you within ${item.sla_minutes} minutes.`\n  }\n}];\n"
+      },
+      "id": "web-audit-node",
+      "name": "15-Min Operations Audit Playbook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        230
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    crm_service_label: `Live Demo Booking (${item.company || 'Brand'})`,\n    crm_notes: `Scheduled: ${item.scheduled_time || 'ASAP'} | Notes: ${item.message || 'Full AI Commerce & IG Suite'}`,\n    auto_response: `Confirmed! ${item.name}, your 1-on-1 Flying Cheetah Live Demo is booked. Our Solution Architect will connect on ${item.phone}.`\n  }\n}];\n"
+      },
+      "id": "web-demo-node",
+      "name": "Live Demo Architect Brief",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    ...item,\n    crm_service_label: `PAID PLAN: ${item.service} (₹${item.amount_inr || 1499})`,\n    crm_notes: `Order ${item.order_ref} | Cycle: ${item.billing_cycle || 'monthly'} | UTR/PaymentRef: ${item.upi_utr} | Instant Access Granted`,\n    auto_response: `Payment Reference ${item.upi_utr || item.order_ref} logged! ${item.name}'s ${item.service} subscription is now ACTIVE.`\n  }\n}];\n"
+      },
+      "id": "web-payment-node",
+      "name": "UPI UTR & Razorpay Revenue Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nconst SUPABASE_URL = \"https://txqtkpxdyoatzdgkcsry.supabase.co\";\nconst SUPABASE_KEY = \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR4cXRrcHhkeW9hdHpkZ2tjc3J5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4Mzk5NDksImV4cCI6MjEwODQxNTk0OX0.TuGGpGZKHOhvkcpv02W_R-2wwuXykBTdL1iXa9G1qFE\";\n\nlet crmStatus = 'skipped';\ntry {\n  await this.helpers.httpRequest({\n    method: 'POST',\n    url: `${SUPABASE_URL}/rest/v1/leads_inquiries`,\n    headers: {\n      'apikey': SUPABASE_KEY,\n      'Authorization': `Bearer ${SUPABASE_KEY}`,\n      'Content-Type': 'application/json',\n      'Prefer': 'return=minimal'\n    },\n    body: {\n      name: item.name,\n      email: item.email,\n      phone: item.phone,\n      service: item.crm_service_label,\n      message: item.crm_notes,\n      source_page: item.source_page || 'website-n8n',\n      status: item.event_category === 'payment_alert' ? 'converted' : 'new',\n      metadata: {\n        event_category: item.event_category,\n        priority_badge: item.priority_badge,\n        priority_score: item.priority_score,\n        sla_minutes: item.sla_minutes,\n        order_ref: item.order_ref,\n        upi_utr: item.upi_utr,\n        amount_inr: item.amount_inr,\n        whatsapp_followup_url: item.whatsapp_followup_url\n      }\n    },\n    json: true,\n    timeout: 5000\n  });\n  crmStatus = 'synced_live_supabase';\n} catch (err) {\n  crmStatus = 'crm_fallback';\n}\n\nreturn [{\n  json: {\n    ...item,\n    supabase_crm_status: crmStatus\n  }\n}];\n"
+      },
+      "id": "web-supabase-node",
+      "name": "Persist Conversion to Supabase Mumbai",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1530,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-web-p0",
+              "leftValue": "={{ $json.priority_score }}",
+              "rightValue": 90,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "web-if-p0",
+      "name": "Paid Plan or Live Demo?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1730,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    status: 'ok',\n    workflow: 'Flying Cheetah Official Website 24x7 Automation',\n    escalation: 'FOUNDER_PRIORITY_DISPATCH',\n    event_category: item.event_category,\n    priority_badge: item.priority_badge,\n    priority_score: item.priority_score,\n    sla_minutes: item.sla_minutes,\n    lead: {\n      name: item.name,\n      email: item.email,\n      phone: item.phone,\n      service: item.crm_service_label\n    },\n    auto_response: item.auto_response,\n    whatsapp_followup_url: item.whatsapp_followup_url,\n    supabase_crm_status: item.supabase_crm_status,\n    executed_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "web-p0-out",
+      "name": "Founder Priority SLA (<=5m)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1930,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst item = $input.first().json;\nreturn [{\n  json: {\n    status: 'ok',\n    workflow: 'Flying Cheetah Official Website 24x7 Automation',\n    escalation: 'AUTOMATED_SELF_SERVE_ONBOARDING',\n    event_category: item.event_category,\n    priority_badge: item.priority_badge,\n    priority_score: item.priority_score,\n    sla_minutes: item.sla_minutes,\n    lead: {\n      name: item.name,\n      email: item.email,\n      phone: item.phone,\n      service: item.crm_service_label\n    },\n    auto_response: item.auto_response,\n    whatsapp_followup_url: item.whatsapp_followup_url,\n    supabase_crm_status: item.supabase_crm_status,\n    executed_at: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "web-std-out",
+      "name": "Self-Serve Trial Onboarding",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1930,
+        350
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "web-final-resp",
+      "name": "Return 200 OK Website Telemetry",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2130,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Website Event Webhook (POST)": {
+      "main": [
+        [
+          {
+            "node": "Sanitize & Validate Website Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sanitize & Validate Website Payload": {
+      "main": [
+        [
+          {
+            "node": "Valid Human Submission?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Human Submission?": {
+      "main": [
+        [
+          {
+            "node": "Score Revenue Priority & SLA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Drop Bot Honeypot (200)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Revenue Priority & SLA": {
+      "main": [
+        [
+          {
+            "node": "Route by Website Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Website Event": {
+      "main": [
+        [
+          {
+            "node": "7-Day Free Trial Onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15-Min Operations Audit Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Live Demo Architect Brief",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "UPI UTR & Razorpay Revenue Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "15-Min Operations Audit Playbook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7-Day Free Trial Onboarding": {
+      "main": [
+        [
+          {
+            "node": "Persist Conversion to Supabase Mumbai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "15-Min Operations Audit Playbook": {
+      "main": [
+        [
+          {
+            "node": "Persist Conversion to Supabase Mumbai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live Demo Architect Brief": {
+      "main": [
+        [
+          {
+            "node": "Persist Conversion to Supabase Mumbai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "UPI UTR & Razorpay Revenue Alert": {
+      "main": [
+        [
+          {
+            "node": "Persist Conversion to Supabase Mumbai",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Persist Conversion to Supabase Mumbai": {
+      "main": [
+        [
+          {
+            "node": "Paid Plan or Live Demo?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paid Plan or Live Demo?": {
+      "main": [
+        [
+          {
+            "node": "Founder Priority SLA (<=5m)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Self-Serve Trial Onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Founder Priority SLA (<=5m)": {
+      "main": [
+        [
+          {
+            "node": "Return 200 OK Website Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Self-Serve Trial Onboarding": {
+      "main": [
+        [
+          {
+            "node": "Return 200 OK Website Telemetry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

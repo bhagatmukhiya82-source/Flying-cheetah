@@ -1,6 +1,6 @@
 from typing import Optional
 from datetime import datetime, timezone
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, desc
 
@@ -9,11 +9,16 @@ from app.core.security import require_admin
 from app.models.lead import LeadInquiry
 from app.schemas.lead_schema import LeadCreate, LeadUpdate, LeadResponse, LeadListResponse
 from app.services.email_service import email_service
+from app.services.n8n_notifier import notify_website_n8n
 
 router = APIRouter()
 
 @router.post("", response_model=LeadResponse, status_code=status.HTTP_201_CREATED)
-async def create_lead(lead_in: LeadCreate, db: AsyncSession = Depends(get_db)):
+async def create_lead(
+    lead_in: LeadCreate,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
     """Public lead capture with anti-spam honeypot and instant alert dispatch."""
     # 1. Anti-spam honeypot
     if lead_in.honeypot:
@@ -45,7 +50,7 @@ async def create_lead(lead_in: LeadCreate, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(lead)
 
-    # 3. Fire background transactional alert
+    # 3. Fire background transactional alert + Cloud n8n Website Automation
     await email_service.send_lead_alert({
         "id": lead.id,
         "name": lead.name,
@@ -55,6 +60,19 @@ async def create_lead(lead_in: LeadCreate, db: AsyncSession = Depends(get_db)):
         "message": lead.message,
         "source_page": lead.source_page
     })
+    background_tasks.add_task(
+        notify_website_n8n,
+        "lead_audit",
+        {
+            "lead_id": lead.id,
+            "name": lead.name,
+            "email": lead.email,
+            "phone": lead.phone,
+            "service": lead.service_interested,
+            "message": lead.message or "",
+            "source_page": lead.source_page,
+        },
+    )
 
     return lead
 

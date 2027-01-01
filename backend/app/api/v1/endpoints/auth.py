@@ -21,6 +21,7 @@ from app.core.phone import sanitize_phone, validate_phone, format_phone_display
 from app.core.rate_limit import rate_limit
 from app.models.user import Profile, PasswordResetOTP
 from app.services.email_service import email_service
+from app.services.n8n_notifier import notify_website_n8n
 from app.schemas.auth_schema import (
     TrialRegistrationRequest,
     LoginRequest,
@@ -363,13 +364,144 @@ async def check_phone_conflict(
     return None
 
 
+async def _supabase_auth_signup(
+    email_clean: str,
+    password: str,
+    full_name: str,
+    phone_clean: str,
+    store_url: Optional[str],
+    role: str,
+) -> tuple[Optional[str], Optional[dict]]:
+    """
+    Mirrors new trial user registration into permanent Supabase Auth (txqtkpxdyoatzdgkcsry)
+    so accounts survive ephemeral Render container restarts and return an instant sb_session.
+    """
+    if not settings.SUPABASE_AUTH_MIRROR_ENABLED:
+        return None, None
+    supabase_url = (settings.SUPABASE_URL or "").rstrip("/")
+    if not supabase_url or not settings.SUPABASE_ANON_KEY:
+        return None, None
+
+    headers = {
+        "apikey": settings.SUPABASE_ANON_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_ANON_KEY}",
+        "Content-Type": "application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=4.5) as client:
+            resp = await client.post(
+                f"{supabase_url}/auth/v1/signup",
+                headers=headers,
+                json={
+                    "email": email_clean,
+                    "password": password,
+                    "data": {
+                        "full_name": full_name,
+                        "phone": phone_clean,
+                        "store_url": store_url or "",
+                        "role": role,
+                        "trial_active": True,
+                        "trial_days_left": settings.FREE_TRIAL_DAYS,
+                    },
+                },
+            )
+            if resp.status_code in (200, 201):
+                body = resp.json()
+                sb_user = body.get("user") or body
+                sb_uid = str(sb_user.get("id")) if sb_user.get("id") else None
+                sb_sess = None
+                if body.get("access_token") and body.get("refresh_token"):
+                    sb_sess = {
+                        "access_token": body["access_token"],
+                        "refresh_token": body["refresh_token"],
+                    }
+                return sb_uid, sb_sess
+
+            # If user already exists in Supabase Auth (e.g. registered before an ephemeral SQLite reset)
+            if resp.status_code in (400, 422):
+                err_txt = (resp.text or "").lower()
+                if "already" in err_txt or "registered" in err_txt:
+                    tok_resp = await client.post(
+                        f"{supabase_url}/auth/v1/token?grant_type=password",
+                        headers=headers,
+                        json={"email": email_clean, "password": password},
+                    )
+                    if tok_resp.status_code == 200:
+                        tok_body = tok_resp.json()
+                        sb_user = tok_body.get("user") or {}
+                        sb_uid = str(sb_user.get("id")) if sb_user.get("id") else None
+                        sb_sess = None
+                        if tok_body.get("access_token") and tok_body.get("refresh_token"):
+                            sb_sess = {
+                                "access_token": tok_body["access_token"],
+                                "refresh_token": tok_body["refresh_token"],
+                            }
+                        return sb_uid, sb_sess
+                    raise HTTPException(
+                        status_code=status.HTTP_409_CONFLICT,
+                        detail="An account with this email already exists. Please Sign In.",
+                    )
+    except HTTPException:
+        raise
+    except Exception:
+        pass
+    return None, None
+
+
+async def _supabase_auth_password_verify(
+    email_clean: str,
+    password: str,
+) -> tuple[Optional[dict], Optional[dict]]:
+    """
+    Verifies {email, password} against permanent Supabase Auth when local ephemeral SQLite
+    was wiped on a Render redeploy, returning (sb_user, sb_session) on valid credentials.
+    """
+    if not settings.SUPABASE_AUTH_MIRROR_ENABLED:
+        return None, None
+    if len(password.encode("utf-8")) > 72:
+        return None, None
+    supabase_url = (settings.SUPABASE_URL or "").rstrip("/")
+    if not supabase_url or not settings.SUPABASE_ANON_KEY:
+        return None, None
+
+    headers = {
+        "apikey": settings.SUPABASE_ANON_KEY,
+        "Authorization": f"Bearer {settings.SUPABASE_ANON_KEY}",
+        "Content-Type": "application/json",
+    }
+    try:
+        async with httpx.AsyncClient(timeout=4.5) as client:
+            resp = await client.post(
+                f"{supabase_url}/auth/v1/token?grant_type=password",
+                headers=headers,
+                json={"email": email_clean, "password": password},
+            )
+            if resp.status_code == 200:
+                body = resp.json()
+                sb_user = body.get("user") or {}
+                sb_sess = None
+                if body.get("access_token") and body.get("refresh_token"):
+                    sb_sess = {
+                        "access_token": body["access_token"],
+                        "refresh_token": body["refresh_token"],
+                    }
+                return sb_user, sb_sess
+    except Exception:
+        pass
+    return None, None
+
+
 @router.post(
     "/register-trial",
     response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(rate_limit("auth:register", max_requests=10, window_seconds=60))],
 )
-async def register_trial(req: TrialRegistrationRequest, db: AsyncSession = Depends(get_db)):
+async def register_trial(
+    req: TrialRegistrationRequest,
+    background_tasks: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
     if req.honeypot:
         return TokenResponse(
             access_token="mock_token_bot",
@@ -403,10 +535,21 @@ async def register_trial(req: TrialRegistrationRequest, db: AsyncSession = Depen
         )
 
     role = "admin" if _is_admin_email(email_clean) else "client"
+    clean_name = (req.name or req.full_name or "Founder").strip()
 
-    profile = Profile(
+    sb_uid, sb_session = await _supabase_auth_signup(
+        email_clean=email_clean,
+        password=req.password,
+        full_name=clean_name,
+        phone_clean=phone_clean,
+        store_url=req.store_url,
+        role=role,
+    )
+
+    profile_kwargs = dict(
+        auth_user_id=sb_uid,
         email=email_clean,
-        full_name=(req.name or req.full_name or "Founder").strip(),
+        full_name=clean_name,
         hashed_password=get_password_hash(req.password),
         phone=phone_clean,
         whatsapp_support=format_phone_display(phone_clean) or phone_clean,
@@ -418,9 +561,26 @@ async def register_trial(req: TrialRegistrationRequest, db: AsyncSession = Depen
         plan_tier="trial_7d",
         plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
     )
+    if sb_uid:
+        profile_kwargs["id"] = sb_uid
+
+    profile = Profile(**profile_kwargs)
     db.add(profile)
     await db.commit()
     await db.refresh(profile)
+
+    background_tasks.add_task(
+        notify_website_n8n,
+        "trial_signup",
+        {
+            "name": profile.full_name,
+            "email": profile.email,
+            "phone": profile.whatsapp_support or profile.phone,
+            "store_url": profile.store_url or "",
+            "plan_tier": "trial_7d",
+            "trial_days": settings.FREE_TRIAL_DAYS,
+        },
+    )
 
     token = create_access_token(
         subject=profile.id,
@@ -430,6 +590,7 @@ async def register_trial(req: TrialRegistrationRequest, db: AsyncSession = Depen
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES,
+        sb_session=sb_session,
         user={
             "id": profile.id,
             "email": profile.email,
@@ -440,6 +601,7 @@ async def register_trial(req: TrialRegistrationRequest, db: AsyncSession = Depen
             "store_url": profile.store_url,
             "trial_active": profile.trial_active,
             "trial_days_left": profile.trial_days_left,
+            "plan_tier": profile.plan_tier,
         },
     )
 
@@ -451,7 +613,8 @@ async def register_trial(req: TrialRegistrationRequest, db: AsyncSession = Depen
 )
 async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
     ident = req.email.strip()
-    if "@" in ident:
+    is_email_ident = "@" in ident
+    if is_email_ident:
         stmt = select(Profile).where(Profile.email == ident.lower())
     else:
         phone_c = sanitize_phone(ident)
@@ -468,6 +631,42 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
             stmt = select(Profile).where(Profile.email == ident.lower())
     result = await db.execute(stmt)
     profile = result.scalar_one_or_none()
+    sb_session = None
+
+    if not profile and is_email_ident:
+        # Seamless cloud rehydration: verify against permanent Supabase Auth if ephemeral SQLite reset
+        email_clean = ident.lower()
+        sb_user, sb_sess = await _supabase_auth_password_verify(email_clean, req.password)
+        if sb_user and sb_user.get("email"):
+            sb_session = sb_sess
+            sb_uid = str(sb_user.get("id")) if sb_user.get("id") else None
+            meta = sb_user.get("user_metadata") or {}
+            raw_phone = (meta.get("phone") or sb_user.get("phone") or "").strip()
+            p_clean = sanitize_phone(raw_phone) if raw_phone else None
+            if p_clean and (not validate_phone(p_clean) or await check_phone_conflict(db, p_clean)):
+                p_clean = None
+            role = "admin" if _is_admin_email(email_clean) else "client"
+            rehydrated_kwargs = dict(
+                auth_user_id=sb_uid,
+                email=email_clean,
+                full_name=(meta.get("full_name") or meta.get("name") or email_clean.split("@")[0]).strip(),
+                hashed_password=get_password_hash(req.password),
+                phone=p_clean,
+                whatsapp_support=format_phone_display(p_clean) if p_clean else None,
+                store_url=(meta.get("store_url") or "").strip() or None,
+                role=role,
+                trial_active=True,
+                trial_started_at=datetime.now(timezone.utc),
+                trial_days_left=settings.FREE_TRIAL_DAYS,
+                plan_tier="trial_7d",
+                plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
+            )
+            if sb_uid:
+                rehydrated_kwargs["id"] = sb_uid
+            profile = Profile(**rehydrated_kwargs)
+            db.add(profile)
+            await db.commit()
+            await db.refresh(profile)
 
     if not profile or not verify_password(req.password, profile.hashed_password):
         raise HTTPException(
@@ -483,6 +682,7 @@ async def login(req: LoginRequest, db: AsyncSession = Depends(get_db)):
     return TokenResponse(
         access_token=token,
         expires_in_minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES,
+        sb_session=sb_session,
         user=_serialize_user_dict(profile),
     )
 
@@ -692,6 +892,25 @@ async def get_current_user_profile(
     db: AsyncSession = Depends(get_db),
 ):
     profile = await _resolve_profile_from_token(db, current_token)
+    if not profile and settings.SUPABASE_AUTH_MIRROR_ENABLED:
+        email_claim = (current_token.get("email") or "").lower().strip()
+        sub = str(current_token.get("sub") or "").strip()
+        if email_claim and sub:
+            role = "admin" if _is_admin_email(email_claim) else str(current_token.get("role") or "client")
+            profile = Profile(
+                id=sub,
+                email=email_clean if (email_clean := email_claim) else email_claim,
+                full_name=str(current_token.get("name") or email_claim.split("@")[0]),
+                role=role,
+                trial_active=True,
+                trial_started_at=datetime.now(timezone.utc),
+                trial_days_left=settings.FREE_TRIAL_DAYS,
+                plan_tier="trial_7d",
+                plan_expires_at=datetime.now(timezone.utc) + timedelta(days=settings.FREE_TRIAL_DAYS),
+            )
+            db.add(profile)
+            await db.commit()
+            await db.refresh(profile)
     if not profile:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found.")
     return profile
