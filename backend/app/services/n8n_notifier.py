@@ -16,7 +16,13 @@ logger = logging.getLogger("flyingcheetah.n8n_notifier")
 
 
 async def notify_website_n8n(event_type: str, payload: Dict[str, Any]) -> bool:
-    url = (settings.N8N_WEBHOOK_URL or "").strip()
+    raw_override = (settings.N8N_WEBHOOK_URL or "").strip()
+    website_default = (getattr(settings, "N8N_WEBSITE_WEBHOOK_URL", "") or "").strip()
+    # Prefer dedicated website inbound webhook if N8N_WEBHOOK_URL points to legacy ig-human-automation
+    if raw_override and "ig-human-automation" not in raw_override:
+        url = raw_override
+    else:
+        url = website_default
     if not url or not url.startswith("http"):
         return False
 
@@ -28,7 +34,7 @@ async def notify_website_n8n(event_type: str, payload: Dict[str, Any]) -> bool:
         **payload,
     }
     try:
-        async with httpx.AsyncClient(timeout=4.5) as client:
+        async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(url, json=envelope)
             return 200 <= resp.status_code < 300
     except Exception as exc:

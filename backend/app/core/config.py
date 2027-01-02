@@ -123,6 +123,7 @@ class Settings(BaseSettings):
     
     # n8n Automation Webhooks (24/7 Cloud n8n on Railway)
     N8N_WEBHOOK_URL: str = "https://flying-cheetah-production.up.railway.app/webhook/fc-website-inbound"
+    N8N_WEBSITE_WEBHOOK_URL: str = "https://flying-cheetah-production.up.railway.app/webhook/fc-website-inbound"
     N8N_IG_WEBHOOK_URL: str = "https://flying-cheetah-production.up.railway.app/webhook/ig-human-automation"
     N8N_OFFICIAL_IG_WEBHOOK_URL: str = "https://flying-cheetah-production.up.railway.app/webhook/fc-official-ig"
     

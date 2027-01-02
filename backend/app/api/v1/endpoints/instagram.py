@@ -744,7 +744,7 @@ async def test_live_cloud_n8n_workflow(
 
     t0 = time.perf_counter()
     if target == "website_inbound":
-        webhook_url = (getattr(settings, "N8N_WEBHOOK_URL", "") or "https://flying-cheetah-production.up.railway.app/webhook/fc-website-inbound").strip()
+        webhook_url = (getattr(settings, "N8N_WEBSITE_WEBHOOK_URL", "") or "https://flying-cheetah-production.up.railway.app/webhook/fc-website-inbound").strip()
         event_body = {
             "event_type": scenario if scenario in {"trial_signup", "demo_booking", "upi_subscription_alert", "lead_audit"} else "trial_signup",
             "name": str(payload.get("name") or "Studio Live Verification"),
@@ -775,7 +775,7 @@ async def test_live_cloud_n8n_workflow(
     n8n_data: Dict[str, Any] = {}
     exec_mode = "cloud_n8n_live"
     try:
-        async with httpx.AsyncClient(timeout=12.0) as client:
+        async with httpx.AsyncClient(timeout=22.0) as client:
             resp = await client.post(webhook_url, json=event_body)
             if resp.status_code == 200:
                 n8n_data = resp.json()
